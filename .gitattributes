@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.webp binary
+*.jpg binary
+*.png binary
+*.wav binary
+*.ogg binary
+/docs/index.html -diff
+/vendor/three.min.js -diff

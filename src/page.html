@@ -1,0 +1,45 @@
+<!doctype html>
+<html data-build="yundu-maple-1" lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="data:,"><meta name="theme-color" content="#171d30"><meta name="robots" content="noindex"><meta name="description" content="暮色枫林，六派共守云渡关。选择门派、布阵升阶，迎战三十关。"><title>云渡守关 · 暮色枫林 · 三十关</title>
+<!-- style -->
+<section id="boot"><strong>云渡守关 · 暮色枫林</strong><p id="bootNote">正在加载战场…</p>
+<noscript>请在支持 JavaScript 的浏览器中打开。</noscript>
+<p><a href="?lite=1" id="retryLite">加载时间过长？点击进入兼容模式</a></p>
+<p id="backup" hidden>游戏文件未能加载。请重新加载。</p></section>
+<canvas id="view"></canvas><canvas id="safeview" hidden></canvas><div id="shade"></div><canvas id="labels"></canvas>
+<div id="top">
+<div class="glass" id="mark"><span id="seal">武</span><div><strong>云渡守关</strong><div class="sub">暮色枫林</div></div></div>
+<div class="stats glass">
+<div><div class="sub">关门耐久</div><b id="hp"></b></div>
+<div><div class="sub">银两</div><i id="coin"></i><b id="money"></b></div>
+<div><button id="atlas" title="关卡图谱 G"><div>关卡图谱</div><b id="wave"></b> <small>/ 30 关</small></button></div>
+<div><div class="sub">歼敌</div><b id="kills"></b></div>
+<div><div class="sub">用时</div><b id="time"></b></div>
+</div>
+<div class="controls glass">
+<button id="mode" title="切换实时 3D 和兼容模式，保留本局进度">3D</button>
+<button id="speed" title="倍速 F">1×</button><button id="auto">自动开</button><button id="sound" title="音效 M">音效开</button>
+<button id="follow" aria-label="战斗跟拍">跟拍</button><button id="home" title="全景 Home"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6M8 12h8m-4-4v8"/></svg></button>
+<button id="full" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M3 3l6 6m6 6 6 6"/></svg></button>
+<button id="pause" title="暂停 / 操作说明 Esc">Ⅱ</button>
+</div></div>
+<section id="mission" class="glass"><button id="brief" title="查看关卡与心法"><span id="chapter"></span><span id="trail"></span></button><span id="stage"></span><strong id="next"></strong><p id="desc"></p><div id="progress"><i></i></div><button id="start" class="cta">开始守关</button></section>
+<canvas id="map" width="420" height="234" class="glass"></canvas><button id="cancel" hidden>取消</button>
+<section id="details" class="glass" hidden></section><div id="hint"></div><div id="toast" hidden></div><div id="tips" hidden class="glass"></div>
+<div id="toolbar" class="glass"><button id="spell"><kbd>Q</kbd><b>劫</b><span>落星诀</span><small>范围轰击</small></button></div>
+<div id="overlay" hidden><div id="dialog" class="glass"></div></div>
+<section id="dojo" hidden><header class="glass"><strong id="moveName"></strong><span id="moveInfo"></span></header>
+<footer class="glass"><div id="schoolList"></div><div id="ranks" aria-label="选择演武阶级"></div><button id="backFromDojo" class="cta">返回</button></footer></section>
+<script>
+window.addEventListener('error',function(e){
+ if(document.getElementById('boot').hidden)return;
+ if(e.target instanceof HTMLScriptElement){
+  document.getElementById('backup').hidden=false;
+  document.getElementById('bootNote').textContent='缺少本地脚本 '+e.target.src.split('/').pop();
+ }else if(document.getElementById('backup').hidden&&e.message){
+  document.getElementById('bootNote').textContent='战场未能启动，请尝试兼容模式。'+e.message;
+ }
+},true);
+document.getElementById('retryLite').onclick=function(e){e.preventDefault();location.hash='lite';location.reload()};
+</script>
+<!-- game -->
+</html>

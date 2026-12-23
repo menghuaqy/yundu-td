@@ -1,0 +1,18 @@
+# Local tools and per-machine state
+/node_modules/
+/.cache/
+/coverage/
+.env
+.env.*
+*.log
+*.tmp
+*.bak
+*.zip
+*.exe
+*.lnk
+*_冲突文件_*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.baiduyun.*
