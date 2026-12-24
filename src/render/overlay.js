@@ -96,12 +96,14 @@ function drawOverlay(dt) {
   for (let i = texts.length - 1; i >= 0; i--) {
     let a = texts[i];
     a.t += dt;
-    if (a.t > 0.67) {
+    const lifetime = a.silver ? 0.91 : 0.67;
+    if (a.t > lifetime) {
       texts.splice(i, 1);
       continue;
     }
     let p = project(a, a.h + a.t * 3.4);
-    ctx.globalAlpha = Math.min(1, (0.67 - a.t) * 3.4);
+    if (a.silver) p.x += compact ? 13 : 24;
+    ctx.globalAlpha = Math.min(1, (lifetime - a.t) * 3.4);
     ctx.font = 'bold ' + (compact ? (a.big ? 14 : 11) : a.big ? 20 : 14) + 'px Microsoft YaHei';
     ctx.strokeStyle = '#251b13d9';
     ctx.lineWidth = 3;

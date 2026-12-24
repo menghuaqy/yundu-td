@@ -1,7 +1,9 @@
 const order = require('./formation.json');
 const bootstrap = `
 const order=${JSON.stringify(order)};
+${require('./strategy.cjs').toString()}
 window.qa={
+ legacy:()=>{build(0,{x:-29,z:-8});g.w=4;delete g.waveSilver;storeGame();restore();inspect(g.towers[0])},
  moved:()=>!moving&&Math.abs(g.towers[0].x+16)<.45,
  ranks:()=>g.towers.map(t=>[t.lv,models.get(t)?.lv]),
  trial:()=>{g.gold=50000;g.w=21;const t=build(1,{x:-29,z:-8});inspect(t)},
@@ -15,10 +17,7 @@ window.qa={
   const prev=emit;
   emit=(ev,...args)=>{if(['clear','checkpoint','over'].includes(ev))prev(ev,...args)};
   for(let i=g.w;i<30&&!g.draft&&!g.dead;i++){
-   for(let j=0;j<Math.min(4+Math.floor(i/2),15);j++){
-    let [k,x,z]=order[j];if(!g.towers[j]&&!build(k,{x,z}))break
-   }
-   for(let lv=1;lv<maxLevel();lv++)for(let t of g.towers)if(t.lv===lv)upgrade(t);
+   prepare(order,[1,2,0,1,5,2]);
    if(!g.w||g.waiting<0)start();
    if(preview&&i===29){for(let f=0;f<60*39;f++)tick(1/60);break}
    let n=0;while((g.running||g.w<=i)&&!g.dead&&n++<15000)tick(1/60);

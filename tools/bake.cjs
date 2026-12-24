@@ -32,10 +32,10 @@ sh.add(hem,sun.clone(),rim.clone());
 sh.background=null;renderer.setClearColor(0,0);renderer.shadowMap.enabled=false;
 renderer.setSize(128,128,false);
 const lens=new T.OrthographicCamera(-4.8,4.8,4.8,-4.8,.1,100);lens.position.set(0,14,18);lens.lookAt(0,1.54,0);
-let sheet=document.createElement('canvas');sheet.width=128*18;sheet.height=128*20;
+let sheet=document.createElement('canvas');sheet.width=128*18;sheet.height=128*28;
 let c=sheet.getContext('2d');
-for(let i=0;i<42;i++){
- const enemy=i>=36,k=i%6,rank=1+Math.floor(i/6),obj=group(sh),f=actor(k,enemy,rank);
+for(let i=0;i<60;i++){
+ const enemy=i>=54,k=i%6,rank=1+Math.floor(i/6),obj=group(sh),f=actor(k,enemy,rank);
  obj.add(f);
  if(!enemy){obj.add(plinth(k,rank));f.position.y=.56}
  f.rotation.y=enemy?1.06:.55;
@@ -59,21 +59,21 @@ for(let k=0;k<6;k++){
  renderer.render(sh,faceCam);faces.getContext('2d').drawImage(renderer.domElement,k*144,0);sh.remove(f)
 }
 window.faces=faces.toDataURL('image/webp',.92);
-// A contact sheet from the same 36 rigs used by the game.
-const plate=document.createElement('canvas');plate.width=1620;plate.height=1610;
+// A contact sheet from the same 54 rigs used by the game.
+const plate=document.createElement('canvas');plate.width=2343;plate.height=1610;
 const pen=plate.getContext('2d');
-pen.fillStyle='#0c1c22';pen.fillRect(0,0,1620,1610);
+pen.fillStyle='#0c1c22';pen.fillRect(0,0,2343,1610);
 const label=(s,x,y,size,col='#ffe1a1',font='Microsoft YaHei')=>{
  pen.font='bold '+size+'px '+font;pen.fillStyle=col;pen.fillText(s,x,y)
 };
 label('云渡守关',45,67,43,'#ffda91','KaiTi');
 label('六派演武    /    弟子升阶图鉴',275,60,23,'#d3e7e1');
-pen.textAlign='right';label('三阶领悟绝技    ·    过第 10 关解锁五阶    ·    过第 20 关解锁六阶',1578,59,20,'#bfcec4');
+pen.textAlign='right';label('三阶绝技    ·    六阶传功    ·    九阶大成',2301,59,20,'#bfcec4');
 pen.textAlign='center';renderer.setSize(270,270,false);
 lens.position.set(0,9,22);lens.lookAt(0,2.1,0);lens.zoom=1.44;lens.updateProjectionMatrix();
-for(let rank=1;rank<=6;rank++){
+for(let rank=1;rank<=9;rank++){
  const x=255+(rank-1)*241;
- label('一二三四五六'[rank-1]+' 阶',x,128,27,rank===6?'#ffcf67':'#eedcb7','KaiTi');
+ label('一二三四五六七八九'[rank-1]+' 阶',x,128,27,rank%3===0?'#ffcf67':'#eedcb7','KaiTi');
  for(let k=0;k<6;k++){
   const y=150+239*k,tone=schools[k][6];
   if(rank===1)label(schools[k][0],77,y+123,32,tone,'KaiTi');
@@ -84,7 +84,7 @@ for(let rank=1;rank<=6;rank++){
   const f=actor(k,false,rank);sh.add(f);f.rotation.y=.39;
   const joints=Object.fromEntries(['body','right','left','hand','off','silk'].map(key=>[key,f.getObjectByName(key)]));
   pose(joints,k,0);renderer.render(sh,lens);pen.drawImage(renderer.domElement,x-105,y-2,210,210);sh.remove(f);
-  label(regalia[k][rank-1],x,y+213,19,rank===6?'#ffdb8f':'#d1e0da')
+  label(regalia[k][rank-1],x,y+213,19,rank%3===0?'#ffdb8f':'#d1e0da')
  }
 }
 window.chart=plate.toDataURL('image/jpeg',.95)

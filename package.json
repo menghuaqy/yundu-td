@@ -1,12 +1,13 @@
 {
   "name": "yundu-td",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "云渡守关 · 暮色枫林",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
+    "balance": "node tests/balance.cjs",
     "build": "node tools/build.cjs",
     "test": "node tests/release.cjs && node tests/campaign.cjs",
     "test:browser": "node tests/browser.cjs scenario",

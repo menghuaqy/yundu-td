@@ -30,7 +30,7 @@ require('./runner.cjs')
       });
     const url = qa
       ? await preview(require('./scenario.cjs')(read('docs/index.html')))
-      : pathToFileURL(file('docs/index.html')).href;
+      : process.argv.find((arg) => arg.startsWith('https://')) || pathToFileURL(file('docs/index.html')).href;
     console.log(decodeURI(url));
     await send('Page.navigate', { url });
     for (let i = 0; i < 80; i++) {
@@ -93,7 +93,7 @@ require('./runner.cjs')
       }
       for (let n = 1; n <= 6; n++) {
         await cf('#schoolList button:nth-child(' + n + ')');
-        for (let j = 1; j <= 6; j++) {
+        for (let j = 1; j <= 9; j++) {
           await cf('#ranks button:nth-child(' + j + ')');
           assert.deepStrictEqual(await ev('qa.ranks()'), [[j, j]]);
         }
@@ -120,17 +120,26 @@ require('./runner.cjs')
       await cf('.leg:nth-child(3) button:last-child');
       await shot('atlas');
       await cf('#dialog>.cta');
+      await ev('qa.legacy()');
+      assert.equal(await ev('document.querySelector("#move").textContent'), '迁移 免费');
+      assert.equal(await ev('document.querySelector("#sell").textContent'), '撤回 100 银');
+      await cf('#sell');
+      assert.equal((await state())[2], 400);
+      await ev('qa.reset()');
+      await cf('.level[data-level="1"]');
       await ev('qa.trial()');
       await wait(120);
-      for (let lv = 2; lv <= 6; lv++) {
+      for (let lv = 2; lv <= 9; lv++) {
+        if (lv === 6) await shot('rank-next');
         await cf('#up');
         await wait(75);
         assert.deepStrictEqual(await ev('qa.ranks()'), [[lv, lv]]);
       }
+      await shot('rank-panel');
       await cf('#move');
       await click(...(await ev('Object.values(qa.at(-16,0))')));
       await wait(180);
-      assert.deepStrictEqual(await ev('qa.ranks()'), [[6, 6]]);
+      assert.deepStrictEqual(await ev('qa.ranks()'), [[9, 9]]);
       assert(await ev('qa.moved()'));
       await ev('qa.reset()');
       await cf('.level[data-level="1"]');
@@ -151,7 +160,10 @@ require('./runner.cjs')
         await cf('.gift:nth-of-type(' + [1, 2, 2, 1, 2, 1][i++] + ')');
         if (w === 20) {
           await send('Page.reload');
-          await wait(1700);
+          for (let j = 0; j < 75; j++) {
+            await wait(120);
+            if (await ev("!!window.qa && document.querySelector('#boot').hidden")) break;
+          }
           assert.equal((await state())[7], 'save');
           await cf('#dialog>.cta');
           assert.equal((await state())[0], 20);

@@ -673,6 +673,7 @@ body[data-mode='兼容'] #mode {
   margin: 4px 0;
 }
 .mobile #toast {
+  width: max-content;
   top: 95px;
   font-size: 13px;
   max-width: 98vw;
@@ -1084,7 +1085,7 @@ body[data-mode='兼容'] #mode {
 }
 #ranks {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(9, 1fr);
   gap: 4px;
 }
 #ranks button {
@@ -1353,5 +1354,172 @@ button {
   }
   .vertical .controls {
     width: calc(100% - 90px);
+  }
+}
+
+#details {
+  width: 304px;
+  max-height: calc(100dvh - 245px);
+  overflow: auto;
+  z-index: 2;
+}
+#details .rankBar {
+  display: flex;
+  gap: 4px;
+  margin: 5px 0 9px;
+}
+#details .rankBar i {
+  height: 5px;
+  background: #ffffff24;
+  flex: 1;
+  border-radius: 1px;
+}
+#details .rankBar i:nth-child(3n) {
+  margin-right: 4px;
+  outline: 1px solid #dba5567a;
+}
+#details .rankBar .lit {
+  background: #ffce78;
+  box-shadow: 0 0 5px #ffb44133;
+}
+#details .rankBar .lit:nth-child(n + 7) {
+  background: #ff93c6;
+}
+.rankTitle {
+  font-size: 15px;
+  color: #ffe4ae;
+  font-weight: 700;
+}
+.rankTitle small {
+  float: right;
+  color: #b9c2d4;
+  font-weight: 400;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 8px 0;
+  font-size: 12px;
+  color: #b9c2d4;
+}
+.compare span {
+  background: #0c102399;
+  border: 1px solid #dbc69924;
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+.compare b {
+  display: block;
+  font-size: 15px;
+  color: #fff5d6;
+  font-variant-numeric: tabular-nums;
+}
+.compare i {
+  color: #80e3bc;
+  font-style: normal;
+}
+.milestone {
+  padding: 6px 9px;
+  border-left: 2px solid #f8b96a;
+  background: #d9883914;
+  color: #f2dfc9;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.milestone b {
+  display: block;
+  color: #ffcc78;
+}
+.aura {
+  font-size: 12px;
+  color: #8efad3;
+  margin: 4px 0;
+}
+#sum,
+#funds {
+  font-size: 12px;
+  margin-top: 6px;
+  letter-spacing: 0;
+}
+#funds {
+  color: #edc481;
+}
+#funds:empty {
+  display: none;
+}
+#income {
+  font-size: 11px;
+  letter-spacing: 0;
+  color: #ffcf79;
+}
+#income:not(:empty):before {
+  content: ' · ';
+}
+#ranks button:nth-child(3n) {
+  border-color: #daac6d;
+}
+@media (max-width: 1120px) {
+  #dojo footer {
+    gap: 6px;
+    padding: 6px;
+  }
+  #ranks button,
+  #schoolList button {
+    font-size: 13px;
+    padding: 8px 5px;
+  }
+}
+@media (max-width: 760px) {
+  #dojo footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: min(98vw, 520px);
+  }
+  #schoolList {
+    grid-column: 1/-1;
+  }
+  #ranks {
+    gap: 2px;
+  }
+  #ranks button {
+    padding: 9px 0;
+    font-size: 12px;
+  }
+  #backFromDojo {
+    padding: 8px;
+  }
+}
+.mobile #income {
+  display: none;
+}
+.mobile #details {
+  max-height: calc(100dvh - 62px);
+}
+.vertical #details {
+  max-height: 65dvh;
+}
+.mobile .compare {
+  margin: 4px 0;
+}
+.mobile .compare span {
+  padding: 3px 6px;
+}
+@media (max-height: 480px) {
+  .mobile #details {
+    width: min(372px, 65vw);
+    padding: 7px;
+  }
+  .mobile #details .rankBar,
+  .mobile #details .current {
+    display: none;
+  }
+  .mobile .compare b,
+  .mobile .milestone b {
+    display: inline;
+    margin: 0 4px;
+  }
+  .mobile #details .row {
+    margin-top: 4px;
   }
 }

@@ -43,9 +43,14 @@ function restore() {
   if (!checkpoint) return;
   const state = JSON.parse(checkpoint);
   state.difficulty ??= 1;
+  if (state.waveSilver === undefined) {
+    state.retrain = true;
+    state.waveSilver = 0;
+  }
   state.waiting = -1;
   resetBoard(state);
-  if (!state.draft) msg('已恢复布阵，准备好后手动迎战');
+  if (!state.draft)
+    msg(state.retrain ? '旧阵已恢复 · 开战前可免费迁移、全额撤回' : '已恢复布阵，准备好后手动迎战');
 }
 function offerContinue() {
   chooseDifficulty();
@@ -90,7 +95,8 @@ function offerContinue() {
         '　·　银两 ' +
         a.gold +
         '　·　用时 ' +
-        fmt(a.clock),
+        fmt(a.clock) +
+        (a.waveSilver === undefined || a.retrain ? '<br>九阶更新 · 下次开战前可免费迁移、全额撤回。' : ''),
       [
         ['继续守关', restore, 'cta'],
         ['新开一局', () => confirmRestart(offerContinue)],

@@ -404,8 +404,18 @@ function createModel(unit, enemy) {
     root.add((root.userData.site = plinth(k, unit.lv)));
     fig.position.y = 0.56;
     let flag = group(root, 0, 0.73, 0);
-    for (let i = 0; i < 6; i++)
-      piece(flag, octG, i < 4 ? gold : 0x82fff2, (i - 2.5) * 0.35, 0.05, 1.49, 0.18, 0.25, 0.18);
+    for (let i = 0; i < topRank; i++)
+      piece(
+        flag,
+        octG,
+        i < 3 ? gold : i < 6 ? 0x82fff2 : 0xff88e8,
+        (i - 4) * 0.28,
+        0.05,
+        1.45,
+        0.14,
+        0.25,
+        0.14
+      );
     for (let q of flag.children) q.castShadow = true;
     root.userData.stars = flag;
   }

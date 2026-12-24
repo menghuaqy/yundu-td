@@ -7,10 +7,10 @@ const waveIndex = () => Math.min(waves.length - 1, g.running || g.dead ? g.w - 1
 const chapterName = (ix) =>
   '第' + ['一', '二', '三'][Math.floor(ix / 10)] + '章 · ' + chapters[Math.floor(ix / 10)];
 const levelText = (t) =>
-  t.lv === 6
+  t.lv === topRank
     ? '已满阶'
     : t.lv >= maxLevel()
-      ? '过第 ' + (t.lv === 4 ? 10 : 20) + ' 关解锁'
+      ? '过第 ' + rankGate[t.lv + 1] + ' 关解锁'
       : (compact ? '升阶　' : '升阶 U　') + price(t.k, t.lv) + ' 银';
 function startLabel(w) {
   if (g.running) return '来敌 ' + g.spawned + '/' + w[3] + (compact ? '' : '　场上 ' + g.mobs.length);
@@ -57,7 +57,7 @@ function showPause() {
   modal(
     '暂歇 · ' + rule().label,
     help +
-      '<br>普通敌人扣 1 耐久，首领扣 6，最终盟主闯关即败。<br>' +
+      '<br>击杀即时得银，漏敌无赏，过关不另发银两。<br>六阶、九阶弟子让低阶同门增伤 20%、35%，只取最高。<br>普通敌人扣 1 耐久，首领扣 6，最终盟主闯关即败。<br>' +
       (persistent ? '每关开战前自动保存，重新打开可恢复布阵。' : '浏览器未允许保存，关闭页面会丢失进度。') +
       boonList(),
     [
@@ -70,14 +70,14 @@ function showPause() {
   qualityMenu();
 }
 function draft() {
-  const unlock = g.w === 10 ? '　·　解锁五阶' : g.w === 20 ? '　·　解锁六阶' : '';
+  const unlock = { 10: '　·　解锁七阶', 15: '　·　解锁八阶', 20: '　·　解锁九阶' }[g.w] || '';
   modalKind = 'draft';
   modal(
     '择一心法',
     '第 ' +
       g.w +
-      ' 关守住了　·　奖励 ' +
-      waveReward(g.w) +
+      ' 关　·　本关击杀已获 ' +
+      (g.waveSilver || 0) +
       ' 银' +
       unlock +
       '<br>下一关　' +
@@ -123,7 +123,12 @@ function journey() {
       '</b>　' +
       count +
       ' 人<br>' +
-      [...new Set(set.map((k) => types[k])), ...(bosses[ix + 1] || [])].join(' · ') +
+      [
+        ...new Set(set.map((k) => types[k] + ' ' + bounty(k, ix + 1))),
+        ...(bosses[ix + 1] ? ['首领 ' + bounty(5, ix + 1)] : []),
+      ].join(' · ') +
+      ' 银/人' +
+      (bosses[ix + 1] ? '（' + bosses[ix + 1].join('、') + '）' : '') +
       '<br>' +
       desc +
       (drafts.includes(ix + 1) ? '　·　过关选心法' : '');
@@ -161,12 +166,16 @@ function campaignEvent(event, u, v) {
       storeGame();
       break;
     case 'clear':
-      sound('handleCoins1', 0.4);
       storeGame();
       if (spell || moving) clearChoice();
       if (selection) inspect(selection);
       msg(
-        '第 ' + g.w + ' 关守住了　+' + waveReward(g.w) + ' 银' + (compact ? '　下关 ' + waves[g.w][0] : '')
+        '第 ' +
+          g.w +
+          ' 关　·　击杀已获 ' +
+          (g.waveSilver || 0) +
+          ' 银' +
+          (g.w === 5 ? '　解锁五、六阶' : compact ? '　下关 ' + waves[g.w][0] : '')
       );
       break;
     case 'sell':
@@ -175,6 +184,7 @@ function campaignEvent(event, u, v) {
     case 'wave':
       sound('impactBell_heavy_000', 0.43);
       $('toast').hidden = true;
+      if (selection && !moving) inspect(selection);
       if (compact || bosses[g.w] || g.w % 10 === 1)
         msg(
           '第 ' +

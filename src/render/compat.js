@@ -47,7 +47,7 @@ function stamp(u, s, ghost = false) {
   const m = models.get(u),
     enemy = u.hp !== undefined;
   const size = 9.6 * s * (enemy ? foeSize(u.k) : heroSize(u.lv));
-  const tile = enemy ? 36 + u.k : (u.lv - 1) * 6 + u.k;
+  const tile = enemy ? topRank * schools.length + u.k : (u.lv - 1) * 6 + u.k;
   const row = enemy
     ? Math.floor(u.d * 1.5) % 4
     : m?.attack > 0

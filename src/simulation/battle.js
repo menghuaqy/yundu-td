@@ -1,7 +1,9 @@
 function start() {
   if (g.running || g.draft || g.dead || g.w >= waves.length || !g.towers.length) return;
+  g.retrain = false;
   emit('checkpoint');
   g.w++;
+  g.waveSilver = 0;
   g.running = true;
   g.next = 0;
   g.spawned = 0;
@@ -19,6 +21,7 @@ function spawn() {
     (k === 5 ? rule().boss : rule().hp) *
     base *
     (1 + g.w * 0.035) *
+    (1 + Math.max(g.w - 10, 0) * (k === 5 ? 0.035 : 0.022)) *
     [1, 0.73, 1.32, 0.85, 1.05, name === '黑旗盟主' ? 10.5 : g.w === 30 ? 6 : lineup.length === 2 ? 8 : 9][k];
   const shield = k === 2 && mods.includes('盾') ? hp * rule().shield : 0;
   g.mobs.push({
@@ -46,7 +49,8 @@ function spawn() {
   g.next += rule().gap * gap * 1.19 * (mods.includes('阵') ? (i % 6 === 5 ? 3.5 : 0.5) : 1);
 }
 function healAllies(m, f) {
-  for (let a of g.mobs) if (a.hp > 0 && range(a, m) <= 9) a.hp = Math.min(a.max, a.hp + a.max * f);
+  for (let a of g.mobs)
+    if (a.hp > 0 && !(a.frostLock > 0) && range(a, m) <= 9) a.hp = Math.min(a.max, a.hp + a.max * f);
   emit('heal', m);
 }
 function phase(m) {
@@ -110,6 +114,8 @@ function attack(t) {
   let k = t.k,
     lv = t.lv,
     pro = lv >= 3,
+    master = lv >= 6,
+    grand = lv >= 9,
     r = reach(t) + extraReach();
   let best = null,
     max = -Infinity;
@@ -131,23 +137,17 @@ function attack(t) {
   t.count++;
   t.yaw = Math.atan2(p.x - t.x, p.z - t.z);
   if (has(13) && t.count % 4 === 0) atk *= 1.65;
-  emit(
-    'attack',
-    t,
-    p,
-    k === 3
-      ? t.count % (pro ? 3 : 5) === 0
-      : k === 5
-        ? pro && p.hp < 0.4 * p.max
-        : k === 4
-          ? pro && t.count % 2 === 0
-          : pro
-  );
+  const critical = (enemy) =>
+    k === 3 ? t.count % (pro ? 3 : 5) === 0 : pro && enemy.hp < enemy.max * (grand ? 0.5 : 0.4);
+  const empowered = k === 4 && pro && (master || t.count % 2 === 0);
+  emit('attack', t, p, k === 3 || k === 5 ? critical(p) : k === 4 ? empowered : pro);
   if (k === 1) {
-    let last = t,
+    let hits = 0,
+      last = t,
       used = new Set();
-    for (let i = 0; i < (pro ? 5 : 3) && p; i++) {
+    for (let i = 0; i < (master ? 7 : pro ? 5 : 3) && p; i++) {
       used.add(p);
+      hits++;
       wound(p, atk, t);
       if (pro && p.k !== 3) {
         p.ice = Math.max(p.ice, 0.85);
@@ -155,7 +155,7 @@ function attack(t) {
       }
       emit('chain', last, p, i);
       last = p;
-      atk *= 0.83;
+      atk *= master ? 0.9 : 0.83;
       p = null;
       let d = 8;
       for (let m of g.mobs)
@@ -164,24 +164,68 @@ function attack(t) {
           p = m;
         }
     }
+    if (grand && best.hp > 0) {
+      wound(best, damage(t) * hits * 0.35, t, true);
+      emit('chain', last === best ? t : last, best, hits);
+    }
   } else if (k === 3 || k === 5) {
-    let crit = k === 3 ? t.count % (pro ? 3 : 5) === 0 : pro && p.hp < 0.4 * p.max;
-    wound(p, atk * (crit ? (k === 3 ? 3 : 2) : 1) * (k === 5 && p.k === 5 ? 1.85 : 1), t, crit);
+    function strike(enemy, ratio) {
+      const isCrit = critical(enemy);
+      const multiplier = isCrit ? (k === 3 || grand ? 3 : 2) : 1;
+      const execute = k === 5 && grand && enemy.k !== 5 && enemy.hp < enemy.max * 0.25;
+      wound(
+        enemy,
+        execute
+          ? (enemy.hp + enemy.shield) * 2
+          : atk * ratio * multiplier * (k === 5 && enemy.k === 5 ? 1.85 : 1),
+        t,
+        isCrit
+      );
+      return isCrit;
+    }
+    strike(p, 1);
+    if (master) {
+      const targets = g.mobs.filter((m) => m !== p && m.hp > 0 && range(m, t) <= r).sort((a, b) => b.d - a.d);
+      for (const m of targets.slice(0, k === 3 && grand ? 2 : 1)) {
+        const crit = strike(m, k === 3 ? (grand ? 0.75 : 0.55) : 0.65);
+        emit('secondary', t, m, crit);
+      }
+    }
   } else {
-    let R = (k === 4 ? 5 : k === 0 && pro ? 6 : 4) + (has(9) ? 1.5 : 0);
-    for (let m of g.mobs)
-      if (m.hp > 0 && range(p, m) <= R) {
-        if (k === 0) m.stun = Math.max(m.stun, (pro ? 0.48 : 0.24) * (m.k === 5 ? 0.3 : 1));
+    const R = (k === 4 ? (grand ? 7 : 5) : k === 0 && pro ? (grand ? 8 : 6) : 4) + (has(9) ? 1.5 : 0);
+    const third = master && t.count % 3 === 0;
+    const center = { x: p.x, z: p.z };
+    for (const m of g.mobs)
+      if (m.hp > 0 && range(center, m) <= R) {
+        let mult = 1;
+        if (k === 0) {
+          m.stun = Math.max(m.stun, (pro ? 0.48 : 0.24) * (m.k === 5 ? 0.3 : 1));
+          if (grand && third && m.k !== 5 && !m.pushed) {
+            m.pushed = true;
+            m.d = Math.max(0, m.d - 4);
+          }
+        }
         if (k === 2) {
           if (m.k !== 3) {
             m.ice = 2;
             m.slow = Math.max(m.slow, pro ? 0.55 : 0.38);
           }
+          if (third) m.stun = Math.max(m.stun, m.k === 5 ? 0.3 : 1);
+          if (grand) {
+            if (m.mark > 0) mult = 1.8;
+            m.frostLock = 2;
+          }
           if (pro) m.mark = 2;
         }
-        if (k === 4) m.armor = 4;
-        wound(m, atk * (k === 4 && pro && t.count % 2 === 0 ? 1.68 : 1), t);
+        if (k === 4) {
+          if (empowered) mult = 1.68;
+          if (grand && m.armor > 0) mult *= 1.8;
+          m.armor = 4;
+        }
+        wound(m, atk * mult, t);
+        if (k === 0 && third) wound(m, atk * 0.7, t, true);
       }
+    if (third && (k === 0 || k === 2)) emit('special', t, p, R);
     emit('splash', p, t, R);
   }
 }
@@ -206,13 +250,16 @@ function tick(dt) {
   for (let i = g.mobs.length - 1; i >= 0; i--) {
     let m = g.mobs[i];
     if (m.hp <= 0) {
-      g.gold += m.k === 5 ? 90 : 5 + Math.floor(g.w / 4);
+      const silver = bounty(m.k);
+      g.gold += silver;
+      g.waveSilver += silver;
       g.kills++;
-      emit('kill', m);
+      emit('kill', m, silver);
       g.mobs.splice(i, 1);
       continue;
     }
-    if (m.k === 4) m.hp = Math.min(m.max, m.hp + dt * m.max * 0.016);
+    if (m.frostLock > 0) m.frostLock -= dt;
+    if (m.k === 4 && !(m.frostLock > 0)) m.hp = Math.min(m.max, m.hp + dt * m.max * 0.016);
     if (m.aid > 0 && (m.aid -= dt) <= 0) {
       m.aid = 4;
       healAllies(m, 0.065);
@@ -250,7 +297,6 @@ function tick(dt) {
   }
   if (!g.mobs.length && g.spawned === waves[g.w - 1][3]) {
     g.running = false;
-    g.gold += waveReward(g.w);
     g.waiting = rule().wait - (g.w < 10 ? 0 : 2);
     if (g.w === waves.length) {
       g.dead = 1;

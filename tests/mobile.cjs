@@ -45,7 +45,7 @@ require('./runner.cjs')
     await button('#demo');
     await button('#schoolList button:nth-child(3)');
     await button('#ranks button:last-child');
-    assert((await ev('document.querySelector("#moveName").textContent')).includes('霜华千瓣'));
+    assert((await ev('document.querySelector("#moveName").textContent')).includes('月照寒江'));
     await button('#backFromDojo');
     await button('.level[data-level="1"]');
     await button('.card:nth-child(4)');
@@ -66,11 +66,12 @@ require('./runner.cjs')
     );
     await shot('share-battle');
     assert(await ev('Number(document.querySelector("#kills").textContent)>0'));
+    assert(await ev('Number(document.querySelector("#money").textContent)>295'));
     assert.equal(
       await ev('performance.getEntriesByType("resource").filter(r=>/^https?:/.test(r.name)).length'),
       0
     );
-    console.log('PASS mobile touch, rank 6, placement and combat');
+    console.log('PASS mobile touch, rank 9, placement and combat');
   })
   .catch((e) => {
     console.error(e);

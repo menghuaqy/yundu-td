@@ -62,6 +62,52 @@ function choose(k) {
   sound('swing2', 0.29);
   hud();
 }
+function rankPanel(t) {
+  const { k, lv } = t,
+    next = lv < topRank ? { ...t, lv: lv + 1 } : null;
+  const compare = (name, fn) =>
+    '<span>' + name + '<b>' + fn(t) + (next ? '<i> → ' + fn(next) + '</i>' : '') + '</b></span>';
+  const stages = [schools[k][9], ...breakthroughs[k]];
+  const current = Math.floor(lv / 3) - 1;
+  const milestone = (current + 2) * 3,
+    bonus = teachingBonus(milestone);
+  const preview = bonus ? '，低阶同门增伤 ' + bonus + '%' : '';
+  const mentor = teaching(t);
+  const notes = [];
+  if (mentor) notes.push('受同门传功 +' + mentor + '%');
+  if (lv >= 6) notes.push('低阶同门增伤 ' + teachingBonus(lv) + '%');
+  return (
+    '<div class="rankBar">' +
+    Array.from({ length: topRank }, (_, i) => '<i class="' + (lv > i ? 'lit' : '') + '"></i>').join('') +
+    '</div>' +
+    '<div class="rankTitle">' +
+    lv +
+    ' 阶 · ' +
+    regalia[k][lv - 1] +
+    '<small>' +
+    (next ? '升至 ' + (lv + 1) + ' 阶' : '已大成') +
+    '</small></div>' +
+    '<div class="compare">' +
+    compare('单次伤害', (u) => Math.round(damage(u))) +
+    compare('射程', (u) => (reach(u) + extraReach()).toFixed(1)) +
+    '</div>' +
+    '<p class="current">' +
+    (current < 0 ? schools[k][7] : stages[current]) +
+    '</p>' +
+    (notes.length ? '<div class="aura">' + notes.join(' · ') + '</div>' : '') +
+    (next
+      ? '<div class="milestone"><b>' +
+        milestone +
+        ' 阶 · ' +
+        (current < 0 ? schools[k][8] : regalia[k][milestone - 1]) +
+        '</b>' +
+        stages[current + 1] +
+        preview +
+        '</div>'
+      : '') +
+    '<div class="sub" id="sum"></div><div id="funds"></div>'
+  );
+}
 function inspect(t) {
   if (!t) return;
   clearChoice();
@@ -74,32 +120,16 @@ function inspect(t) {
     s[0] +
     ' · ' +
     s[1] +
-    '</h2><div class="numbers"><span>' +
-    t.lv +
-    ' 阶 · ' +
-    regalia[t.k][t.lv - 1] +
-    '</span><span>伤害 ' +
-    Math.round(damage(t)) +
-    '</span><span>射程 ' +
-    (reach(t) + extraReach()).toFixed(1) +
-    '</span></div><p>' +
-    s[7] +
-    '</p><p style="color:' +
-    s[6] +
-    '">' +
-    (t.lv >= 3 ? '已领悟' : '三阶领悟') +
-    ' · ' +
-    s[8] +
-    '<br>' +
-    s[9] +
-    '</p><div class="sub" id="sum"></div><div class="row"><button class="cta" id="up">' +
+    '</h2>' +
+    rankPanel(t) +
+    '<div class="row"><button class="cta" id="up">' +
     levelText(t) +
     '</button><button id="target">目标 · ' +
     ['最前', '最强', '残血'][t.aim] +
     '</button></div><div class="row"><button id="move">迁移 ' +
     (moveCost() ? '20 银' : '免费') +
     '</button><button id="sell">撤回 ' +
-    Math.floor(t.spent * (g.w ? 0.8 : 1)) +
+    refund(t) +
     ' 银</button></div>';
   $('up').onclick = () => {
     if (upgrade(t)) inspect(t);
@@ -151,6 +181,10 @@ function tooltip(k, el) {
     s[8] +
     '　' +
     s[9] +
+    '<br>六阶 · ' +
+    breakthroughs[k][0] +
+    '<br>九阶 · ' +
+    breakthroughs[k][1] +
     '</span>';
 }
 let cards = [];
@@ -192,6 +226,7 @@ function hud() {
   updateCampaign(ix);
   set('hp', g.hp + ' / ' + rule().life);
   set('money', g.gold);
+  set('income', g.w ? '本关 +' + (g.waveSilver || 0) : '');
   set('wave', compact ? g.w + ' / ' + waves.length : g.w);
   set('kills', g.kills);
   set('time', fmt(g.clock));
@@ -215,7 +250,18 @@ function hud() {
       'sum',
       '间隔 ' + attackInterval(selection.k).toFixed(2) + ' 秒　累计输出 ' + Math.round(selection.total)
     );
-    $('up').disabled = selection.lv >= maxLevel() || g.gold < price(selection.k, selection.lv);
+    const cost = selection.lv < topRank ? price(selection.k, selection.lv) : 0;
+    const lack = cost - g.gold,
+      locked = selection.lv >= maxLevel();
+    set(
+      'funds',
+      '已投入 ' +
+        selection.spent +
+        ' 银' +
+        (locked && cost ? ' · 升阶需 ' + cost + ' 银' : '') +
+        (lack > 0 ? ' · 还差 ' + lack + ' 银' : '')
+    );
+    $('up').disabled = locked || lack > 0;
   }
   let str = spell
     ? '左键释放落星诀　·　右键取消'

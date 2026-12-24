@@ -4,7 +4,7 @@ function vista(i) {
 }
 function chooseDifficulty() {
   modalKind = 'difficulty';
-  modal('选择难度', '三章三十关　·　单局约 30 分钟', []);
+  modal('选择难度', '三十关约 30 分钟　·　击杀得银　·　九阶传功', []);
   const box = $('dialog');
   box.classList.add('levels');
   const list = document.createElement('div');
@@ -29,7 +29,7 @@ function chooseDifficulty() {
     el.onclick = () => {
       resetBoard(fresh(i));
       sound('impactBell_heavy_000', 0.45);
-      msg(d.label + ' · ' + d.name + '　先选门派，再点草地布阵');
+      msg(d.label + ' · ' + d.name + '　击杀得银，过关不另发银两');
     };
     list.appendChild(el);
   });
@@ -72,12 +72,12 @@ function openDojo(k, lv = practice?.lv || 3) {
     cool: 0,
   };
   g.towers.push(t);
-  for (let i = 0; i < 5; i++)
+  for (let i = 0; i < (k === 1 ? 7 : 5); i++)
     g.mobs.push({
       id: i + 2,
-      k: [2, 0, 3, 1, 4][i],
-      x: -30 - i * 2.24,
-      z: -14 + (i % 2) * 0.78,
+      k: [2, 0, 3, 1, 4, 0, 2][i],
+      x: -30 - (i % 5) * 2.24,
+      z: -14 + (i % 2) * 0.78 + (i >= 5 ? 3 : 0),
       yaw: 1.04,
       d: 41 - i * 2.24,
       hp: 310000,
@@ -95,7 +95,7 @@ function openDojo(k, lv = practice?.lv || 3) {
   const badge = document.createElement('small');
   badge.textContent = '　' + lv + ' 阶 · ' + regalia[k][lv - 1];
   $('moveName').appendChild(badge);
-  set('moveInfo', lv >= 3 ? s[8] + '　' + s[9] : s[7]);
+  set('moveInfo', lv >= 6 ? breakthroughs[k][lv >= 9 ? 1 : 0] : lv >= 3 ? s[8] + '　' + s[9] : s[7]);
   Array.from($('ranks').children).forEach((el, i) => el.setAttribute('aria-pressed', String(i === lv - 1)));
   $('moveName').style.color = s[6];
   Array.from($('schoolList').children).forEach((el, i) => el.setAttribute('aria-pressed', String(i === k)));
@@ -130,6 +130,7 @@ function dojoFrame(dt) {
   if (d.delay <= 0) {
     const tower = g.towers[0];
     tower.cool = 0;
+    for (const m of g.mobs) m.hp = 310000;
     attack(tower);
     d.delay = Math.max(0.38, schools[d.k][5] * 1.12);
   }
@@ -161,7 +162,7 @@ schools.forEach((s, k) => {
   b.onclick = () => openDojo(k);
   $('schoolList').appendChild(b);
 });
-for (let lv = 1; lv <= 6; lv++) {
+for (let lv = 1; lv <= topRank; lv++) {
   const b = document.createElement('button');
   b.textContent = lv + '阶';
   b.onclick = () => openDojo(practice.k, lv);

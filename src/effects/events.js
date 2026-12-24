@@ -9,7 +9,12 @@ emit = (event, u, v, big) => {
       const tone = schools[u.k][6];
       flash(u, tone, 3.7, 1.25);
       burst(u, tone, 12, 3);
-      msg(schools[u.k][0] + ' · ' + u.lv + ' 阶　' + regalia[u.k][u.lv - 1]);
+      const awaken = u.lv % 3 === 0;
+      if (awaken) {
+        flash(u, '#fff4c7', 5, 2.4);
+        sound('magic1', 0.48);
+      }
+      msg(schools[u.k][0] + ' · ' + u.lv + ' 阶　' + regalia[u.k][u.lv - 1] + (awaken ? ' · 突破' : ''));
     }
   }
   campaignEvent(event, u, v);
@@ -48,6 +53,11 @@ emit = (event, u, v, big) => {
       115
     );
   }
+  if (event === 'secondary') artStrike(u.k, u, v, big, u.lv);
+  if (event === 'special') {
+    flash(v, u.k === 2 ? '#92f5ff' : '#ffba48', big, 0.5);
+    burst(v, u.k === 2 ? '#c6ffff' : '#ffe3a1', 8);
+  }
   if (event === 'chain') artStrike(1, u, v, big >= 3, 1, big);
   if (event === 'splash' && !flat) flash(u, schools[v.k][6], big, 0.47);
   if (event === 'hit') {
@@ -72,6 +82,18 @@ emit = (event, u, v, big) => {
     }
   }
   if (event === 'kill') {
+    if (texts.length < 55)
+      texts.push({
+        x: u.x,
+        z: u.z,
+        h: 3.2,
+        t: 0,
+        str: '+' + v + ' 银',
+        big: u.k === 5,
+        c: '#ffda62',
+        silver: true,
+      });
+    sound('handleCoins1', u.k === 5 ? 0.47 : 0.15, 1.17, 240);
     defeat(u);
     burst(u, '#ffde77', 5);
     sound('impactSoft_heavy_000', 0.26, 0.93);
