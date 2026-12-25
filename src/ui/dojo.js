@@ -4,9 +4,10 @@ function vista(i) {
 }
 function chooseDifficulty() {
   modalKind = 'difficulty';
-  modal('选择难度', '三十关约 30 分钟　·　击杀得银　·　九阶传功', []);
+  modal('选择难度', '暮色枫林 · 三十关约 30 分钟　｜　六派守关', []);
   const box = $('dialog');
   box.classList.add('levels');
+  modeTabs();
   const list = document.createElement('div');
   list.className = 'levelList';
   difficulties.forEach((d, i) => {
@@ -27,9 +28,11 @@ function chooseDifficulty() {
       ['缓行弱敌，留足布阵时间', '标准兵力与出兵间隔', '强盾快攻，首领更耐打'][i] +
       '</small></span>';
     el.onclick = () => {
-      resetBoard(fresh(i));
+      const drawKey = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+      resetBoard(fresh(i, drawKey));
+      skillMenu(true);
       sound('impactBell_heavy_000', 0.45);
-      msg(d.label + ' · ' + d.name + '　击杀得银，过关不另发银两');
+      msg(d.label + ' · ' + d.name + '　击杀得银，守关后结余生息');
     };
     list.appendChild(el);
   });
@@ -40,14 +43,21 @@ function chooseDifficulty() {
   demo.onclick = () => openDojo(0);
   box.appendChild(demo);
 }
-function openDojo(k, lv = practice?.lv || 3) {
-  if (!practice) practice = { state: g, from: modalKind, origin: focus.clone(), view: [yaw, tilt, zoom] };
+function openDojo(k, lv = practice?.lv || 3, branch = practice?.branch || 'A') {
+  if (!practice)
+    practice = {
+      state: g,
+      from: modalKind,
+      origin: focus.clone(),
+      view: [yaw, tilt, zoom],
+    };
   resetPreview();
   mouse = null;
+  practice.branch = branch;
   practice.k = k;
   practice.lv = lv;
   practice.delay = 0.32;
-  practice.t = 0;
+  practice.t = practice.frames = 0;
   g = fresh();
   g.running = true;
   g.w = 1;
@@ -65,6 +75,10 @@ function openDojo(k, lv = practice?.lv || 3) {
     z: -19,
     k,
     lv,
+    branch: lv >= 6 ? branch : null,
+    cycle: lv >= 6 ? 119 : 0,
+    streak: 2,
+    lockOn: 2,
     aim: 0,
     count: k === 3 ? (lv >= 3 ? 2 : 4) : 1,
     yaw: Math.atan2(6, 5),
@@ -90,12 +104,29 @@ function openDojo(k, lv = practice?.lv || 3) {
       shield: 0,
       phase: 0,
     });
+  const main = g.mobs[0];
+  if (t.branch) {
+    if (k === 5 && branch === 'A') main.k = 5;
+    if (k === 2 && branch === 'B') main.k = 4;
+    if (k === 2 && branch === 'A') main.frostHits = { 1: [0, 0] };
+  }
   const s = schools[k];
-  set('moveName', s[0] + ' · ' + s[1]);
+  set('moveName', s[0] + ' · ' + (lv >= 6 ? pathName(t) : s[1]));
   const badge = document.createElement('small');
   badge.textContent = '　' + lv + ' 阶 · ' + regalia[k][lv - 1];
   $('moveName').appendChild(badge);
-  set('moveInfo', lv >= 6 ? breakthroughs[k][lv >= 9 ? 1 : 0] : lv >= 3 ? s[8] + '　' + s[9] : s[7]);
+  set('moveInfo', lv >= 6 ? pathStats(t).note : lv >= 3 ? s[8] + '　' + s[9] : s[7]);
+  $('styles').hidden = lv < 6;
+  $('styles').innerHTML =
+    lv < 6
+      ? ''
+      : ['A', 'B']
+          .map(
+            (b) =>
+              '<button aria-pressed="' + (branch === b) + '">' + pathsBySchool[k][b][0].name + '</button>'
+          )
+          .join('');
+  Array.from($('styles').children).forEach((el, i) => (el.onclick = () => openDojo(k, lv, 'AB'[i])));
   Array.from($('ranks').children).forEach((el, i) => el.setAttribute('aria-pressed', String(i === lv - 1)));
   $('moveName').style.color = s[6];
   Array.from($('schoolList').children).forEach((el, i) => el.setAttribute('aria-pressed', String(i === k)));
@@ -121,18 +152,49 @@ function leaveDojo() {
   drawMap();
   paintFrame();
   if (from === 'pause') showPause();
-  else chooseDifficulty();
+  else {
+    chooseDifficulty();
+  }
 }
 function dojoFrame(dt) {
   let d = practice;
   d.t += dt;
+  d.frames = (d.frames || 0) + dt * 60;
+  while (d.frames >= 1) {
+    advanceStatus();
+    d.frames--;
+  }
   d.delay -= dt;
   if (d.delay <= 0) {
     const tower = g.towers[0];
     tower.cool = 0;
     for (const m of g.mobs) m.hp = 310000;
+    const m = g.mobs[0];
+    if (tower.branch === 'B') {
+      if (d.k === 4) m.shield = 50;
+      if (d.k === 5 || (d.k === 3 && m.toxins?.length)) m.hp = 1;
+    }
     attack(tower);
-    d.delay = Math.max(0.38, schools[d.k][5] * 1.12);
+    if (tower.branch) {
+      const status = m.toxins?.length
+        ? '中毒'
+        : m.thaw?.length
+          ? '冻结'
+          : m.antiHeal
+            ? '抑疗 ' + Math.round(100 * m.antiHeal) + '%'
+            : m.armor > 0
+              ? '破甲'
+              : m.stun > 0
+                ? '震慑'
+                : '';
+      set('moveInfo', pathStats(tower).note + (status ? '　·　' + status : ''));
+    }
+    for (const u of g.mobs)
+      if (u.hp <= 0) {
+        u.hp = 310000;
+        u.toxins = [];
+      }
+    d.delay = Math.max(0.21, attackInterval(d.k, tower));
   }
 
   focus.set(portrait ? -35.4 : -34, 0, portrait ? (d.lv >= 5 ? -16.94 : -16.44) : flat ? -17.8 : -19.3);
@@ -153,6 +215,7 @@ function dojoFrame(dt) {
     labels.height = innerHeight;
   }
   drawArts(dt);
+  drawStyles();
   paintFrame();
 }
 schools.forEach((s, k) => {

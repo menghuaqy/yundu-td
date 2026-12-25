@@ -32,28 +32,44 @@ sh.add(hem,sun.clone(),rim.clone());
 sh.background=null;renderer.setClearColor(0,0);renderer.shadowMap.enabled=false;
 renderer.setSize(128,128,false);
 const lens=new T.OrthographicCamera(-4.8,4.8,4.8,-4.8,.1,100);lens.position.set(0,14,18);lens.lookAt(0,1.54,0);
-let sheet=document.createElement('canvas');sheet.width=128*18;sheet.height=128*28;
+let sheet=document.createElement('canvas');sheet.width=128*18;sheet.height=128*32;
 let c=sheet.getContext('2d');
-for(let i=0;i<60;i++){
- const enemy=i>=54,k=i%6,rank=1+Math.floor(i/6),obj=group(sh),f=actor(k,enemy,rank);
+for(let i=0;i<59+captains.length;i++){
+ const enemy=i>=54,k=enemy?Math.min(5,i-54):i%6,rank=1+Math.floor(i/6),obj=group(sh),f=actor(k,enemy,rank,captains[i-59]);
  obj.add(f);
  if(!enemy){obj.add(plinth(k,rank));f.position.y=.56}
  f.rotation.y=enemy?1.06:.55;
- const joints=Object.fromEntries(['body','right','left','hand','off','silk'].map(k=>[k,f.getObjectByName(k)]));
- for(let j=0;j<(enemy?4:8);j++){
+ const joints=rig(f);
+ for(let j=0;j<8;j++){
   if(!enemy)pose(joints,k,[0,.1,.21,.33,.46,.58,.73,.88][j]);
-  else{
-   let t=[0,1,0,-1][j];joints.left.rotation.x=t*.84;joints.right.rotation.x=-t*.84;
-   joints.hand.rotation.x=t*.68;joints.off.rotation.x=-t*.5
-  }
+  else march(joints,k,j*tau/8,j*tau/8);
   renderer.render(sh,lens);c.drawImage(renderer.domElement,(i%18)*128,(Math.floor(i/18)*8+j)*128)
  }sh.remove(obj)
 }
 if(c.getImageData(0,0,1,1).data[3]!==0)throw Error('Sprite background must be transparent');
+// Validate the exact frames consumed by stamp(), including each named leader.
+const firstFrames=new Set();
+for(let i=0;i<59+captains.length;i++){
+ if(i>=54 && foeIndex(Math.min(i-54,5),captains[i-59])+54!==i)throw Error('Atlas ID '+i);
+ const x=i%18*128,y=Math.floor(i/18)*1024;
+ const frames=c.getImageData(x,y,128,1024).data;
+ for(let j=0;j<8;j++){
+ let hash=0,filled=0;
+ for(let n=j*65536;n<(j+1)*65536;n+=4){
+ if(frames[n+3]>128)filled++;
+ if(!j)hash=Math.imul(hash^frames[n]^frames[n+1]<<8^frames[n+2]<<16^frames[n+3]<<24,16777619);
+ }
+ if(filled<200)throw Error('Empty frame '+i+'/'+j);
+ if(!j){
+ if(firstFrames.has(hash))throw Error('Duplicate appearance '+i);
+ firstFrames.add(hash)
+ }
+ }
+}
 window.sheet=sheet.toDataURL('image/webp',.81);
 const faces=document.createElement('canvas');faces.width=864;faces.height=180;
 renderer.setSize(144,180,false);
-const faceCam=new T.OrthographicCamera(-1.52,1.52,1.9,-1.9,.1,100);faceCam.position.set(0,5,15);faceCam.lookAt(0,2.14,0);
+const faceCam=new T.OrthographicCamera(-1.52,1.52,1.9,-1.9,.1,100);faceCam.position.set(0,5,15);faceCam.lookAt(0,2.36,0);
 for(let k=0;k<6;k++){
  const f=actor(k,false,4);f.rotation.y=-.33;sh.add(f);
  renderer.render(sh,faceCam);faces.getContext('2d').drawImage(renderer.domElement,k*144,0);sh.remove(f)
@@ -82,7 +98,7 @@ for(let rank=1;rank<=9;rank++){
   pen.fillStyle=grad;pen.beginPath();pen.roundRect(x-116,y,232,231,12);pen.fill();
   pen.fillStyle='#00000066';pen.beginPath();pen.ellipse(x,y+169,56,12,0,0,Math.PI*2);pen.fill();
   const f=actor(k,false,rank);sh.add(f);f.rotation.y=.39;
-  const joints=Object.fromEntries(['body','right','left','hand','off','silk'].map(key=>[key,f.getObjectByName(key)]));
+  const joints=rig(f);
   pose(joints,k,0);renderer.render(sh,lens);pen.drawImage(renderer.domElement,x-105,y-2,210,210);sh.remove(f);
   label(regalia[k][rank-1],x,y+213,19,rank%3===0?'#ffdb8f':'#d1e0da')
  }

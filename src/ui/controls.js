@@ -15,11 +15,20 @@ function begin() {
   start();
   hud();
 }
-function toggleSpell() {
-  if (!g.running || g.cd > 0) return msg('战斗中可用，冷却 ' + (g.boons.includes(3) ? 23 : 35) + ' 秒');
-  let next = !spell;
+function toggleSpell(slot = 0) {
+  if (paused) return;
+  const id = g.skills[slot],
+    next = spell !== id;
   clearChoice();
-  spell = next;
+  if (!g.w && !g.locked) return skillMenu();
+  if (next && !canCast(id))
+    return msg(
+      '战斗中可用 · ' +
+        (cooldownRemaining(id) > 0
+          ? '冷却 ' + Math.ceil(cooldownRemaining(id)) + ' 秒'
+          : techniquesActive[id][2] + ' 秒冷却')
+    );
+  spell = next ? id : false;
   hud();
 }
 $('home').onclick = () => {
@@ -28,7 +37,8 @@ $('home').onclick = () => {
 };
 $('pause').onclick = pause;
 $('start').onclick = begin;
-$('spell').onclick = toggleSpell;
+$('spell').onclick = () => toggleSpell();
+$('second').onclick = () => toggleSpell(1);
 $('speed').onclick = () => {
   g.speed = g.speed === 4 ? 1 : g.speed * 2;
   hud();
@@ -39,6 +49,7 @@ $('auto').onclick = () => {
 };
 $('sound').onclick = () => {
   sndOn = !sndOn;
+  updateMix(true);
   if (sndOn) sound('coin2');
   hud();
 };
@@ -79,7 +90,13 @@ function clickAt(x, y, repeat) {
   if (!p) return;
   if (spell) {
     if (Math.abs(p.x) > 54 || Math.abs(p.z) > 26) return msg('请选择战场内的落点');
-    cast(p);
+    if (spell === 'shift' && !shifting) {
+      shifting = lookup(x, y);
+      if (!shifting) return msg('请点己方战斗弟子');
+      hud();
+      return;
+    }
+    if (!castSkill(spell, p, shifting)) return msg('无法施放，请重新选择位置');
     clearChoice();
     hud();
     return;
@@ -88,10 +105,7 @@ function clickAt(x, y, repeat) {
     let reason = blocked(p, moving ? selection : null);
     if (reason) return msg(reason);
     if (moving) {
-      g.gold -= moveCost();
-      selection.x = p.x;
-      selection.z = p.z;
-      emit('build', selection);
+      if (!moveTower(selection, p)) return msg(g.gold < moveCost() ? '银两不足' : '请选择其他有效位置');
       inspect(selection);
       return;
     }
@@ -197,6 +211,15 @@ map.onpointerdown = (e) => {
   bounds();
 };
 window.onkeydown = (e) => {
+  if (!paused && e.code === 'Escape' && (spell || moving || pick >= 0)) {
+    clearChoice();
+    hud();
+    return;
+  }
+  if (modalKind === 'branch' && e.code === 'Escape') {
+    $('cancelPath').click();
+    return;
+  }
   if (practice) {
     if (e.code === 'Escape') leaveDojo();
     else if (/^Digit[1-6]$/.test(e.code)) openDojo(Number(e.code[5]) - 1);
@@ -218,6 +241,7 @@ window.onkeydown = (e) => {
     e.preventDefault();
     begin();
   }
+  if (e.code === 'KeyW') toggleSpell(1);
   if (e.code === 'KeyQ') toggleSpell();
   if (e.code === 'KeyF') $('speed').click();
   if (e.code === 'KeyM') $('sound').click();
@@ -267,7 +291,8 @@ function cursor() {
     );
   } else {
     if (preview) preview.visible = false;
-    if (spell && p) indicator(p, spellRadius(), true);
+    if (spell && p)
+      indicator(p, skillRadius(spell) || 2, spell !== 'shift' || !shifting || !blocked(p, shifting));
     else if (selection && !moving) indicator(selection, reach(selection) + extraReach(), true);
     else indicator(null);
   }

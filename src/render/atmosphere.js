@@ -18,12 +18,12 @@ function resolution() {
   }
 }
 sun.color.setHex(0xffd5b0);
-sun.intensity = 1.84;
-sky.color.setHex(0xaccaff);
-sky.groundColor.setHex(0x886986);
-sky.intensity = 1.32;
+sun.intensity = 2.06;
+sky.color.setHex(0xb5d9ff);
+sky.groundColor.setHex(0x937187);
+sky.intensity = 1.44;
 rim.color.setHex(0xffaa67);
-rim.intensity = 1.07;
+rim.intensity = 1.13;
 scene.background.setHex(0x694963);
 const lights = [];
 for (let s = 6; s < lengthRoad - 3; s += 11) {
@@ -34,7 +34,7 @@ for (let s = 6; s < lengthRoad - 3; s += 11) {
 }
 const posts = lights.length;
 for (let side of [-1, 1]) {
-  for (let x of [-4, 5]) lights.push([x, 1.53, 6 + side * 2.52, 1.1]);
+  for (let x of [-4, 5]) lights.push([x, 1.97, 6 + side * 2.52, 1.1]);
   for (const [x, z] of [
     [46.8, 14],
     [-49, -14],
@@ -48,10 +48,13 @@ for (let side of [-1, 1]) {
     lights.push([x + side * 2.6, 3.2, z + 2.3, 1.5]);
 }
 function dressTerrain(c) {
+  const tinyLeaf = new Path2D(
+    'M0 1L-.16 .29L-.91 .14L-.66 -.18L-1 -.65L-.25 -.39L0 -1.28L.25 -.39L1 -.65L.66 -.18L.91 .14L.16 .29Z'
+  );
   const dusk = c.createLinearGradient(-42, -22, 10, 29);
   dusk.addColorStop(0, '#a5524829');
-  dusk.addColorStop(0.42, '#482d651f');
-  dusk.addColorStop(1, '#1615404f');
+  dusk.addColorStop(0.42, '#32365212');
+  dusk.addColorStop(1, '#17183f32');
   c.fillStyle = dusk;
   c.fillRect(-72, -48, 144, 96);
   function wash(x, z, r, tone) {
@@ -90,22 +93,24 @@ function dressTerrain(c) {
     }
     c.restore();
   }
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < 320; i++) {
     let x = rand(-55, 55),
       z = rand(-29, 29);
     if (Math.abs(x - river(z)) < 3) continue;
     if (roadDist({ x, z }) > 3.6)
       wash(x, z, rand(1.8, 6), one(['#23314360', '#af5d3138', '#e4a33f42', '#183d495e']));
-    for (let j = 0; j < 22; j++) {
+    for (let j = 0; j < (Math.abs(z) > 18 ? 24 : 9); j++) {
       c.save();
       c.translate(x + rand(-1.8, 1.8), z + rand(-1.1, 1.1));
       c.rotate(rand(0, 6));
       c.fillStyle = one(['#ee681dce', '#eb4220cc', '#962632bd', '#ffd053c2']);
-      c.fillRect(0, 0, rand(0.11, 0.31), 0.12);
+      const sz = rand(0.1, 0.27);
+      c.scale(sz, sz);
+      c.fill(tinyLeaf);
       c.restore();
     }
   }
-  for (const [x, y, z, r] of lights) wash(x, z, r * 5, '#ff9c30c8');
+  for (const [x, y, z, r] of lights) wash(x, z, r * 4.25, '#ff9b33b5');
 }
 // Batch the light halos into one draw. Billboard size is specified in world units.
 function lanternGlow() {
@@ -135,9 +140,9 @@ function lanternGlow() {
     depthWrite: false,
     uniforms: { time: { value: 0 } },
     vertexShader:
-      'attribute vec3 corner; varying vec2 p; uniform float time; void main(){p=corner.xy;vec4 a=modelViewMatrix*vec4(position,1.);a.xy+=p*corner.z*(3.9+.17*sin(time*3.+position.x));a.z+=.66;gl_Position=projectionMatrix*a;}',
+      'attribute vec3 corner; varying vec2 p; uniform float time; void main(){p=corner.xy;vec4 a=modelViewMatrix*vec4(position,1.);a.xy+=p*corner.z*(3.05+.13*sin(time*3.+position.x));a.z+=.66;gl_Position=projectionMatrix*a;}',
     fragmentShader:
-      'varying vec2 p;void main(){float d=length(p);float k=pow(max(0.,1.-d),3.);gl_FragColor=vec4(vec3(1.,.38,.062)*k*.79+vec3(1.,.85,.5)*exp(-d*22.)*1.8,1.);}',
+      'varying vec2 p;void main(){float d=length(p);float k=pow(max(0.,1.-d),3.);gl_FragColor=vec4(vec3(1.,.38,.062)*k*.47+vec3(1.,.85,.5)*exp(-d*16.)*1.22,1.);}',
   });
   const mesh = new T.Mesh(geo, mat);
   landGroup.add(mesh);
@@ -158,29 +163,7 @@ function scenery(p, roof) {
     for (let i of [-1, 1]) box(p, '#bb3d23', x + i * 3.58, 2, z + 2.52, 0.34, 4, 0.34);
   }
   for (const [x, y, z, r] of lights.slice(posts)) {
-    ball(p, '#ff651d', x, y, z, 0.31 * r, 0.45 * r, 0.31 * r);
-    for (const j of [-1, 1]) tube(p, '#ffce7a', x, y + j * 0.36 * r, z, 0.22 * r, 0.22 * r, 0.14, 6);
-  }
-  for (let i = 0; i < 540; i++) {
-    let z = rand(-26, 26),
-      x = rand(-51, 51);
-    if (Math.abs(x - river(z)) < 3.2 || roadDist({ x, z }) < 2.91) continue;
-    const h = rand(0.13, 0.47);
-    for (let j = -1; j <= 1; j++)
-      piece(
-        p,
-        octG,
-        one(['#ce682b', '#efaa44', '#647536', '#7c6031']),
-        x + j * 0.16,
-        h * 0.42,
-        z,
-        0.095,
-        h,
-        0.09,
-        0.21,
-        i,
-        -j * 0.64
-      );
+    lantern(p, x, y, z, r);
   }
 }
 function mapleLeaf() {

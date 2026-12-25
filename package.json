@@ -1,16 +1,18 @@
 {
   "name": "yundu-td",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.4.0",
   "description": "云渡守关 · 暮色枫林",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "balance": "node tests/balance.cjs",
+    "balance": "node tests/balance.cjs --quick",
+    "lineups": "node tests/lineups.cjs",
     "build": "node tools/build.cjs",
-    "test": "node tests/release.cjs && node tests/campaign.cjs",
+    "test": "node tests/release.cjs && node tests/campaign.cjs && node tests/phase1.cjs && node tests/phase2.cjs && node tests/phase3a.cjs && node tests/phase3b.cjs && node tests/phase3c.cjs",
     "test:browser": "node tests/browser.cjs scenario",
+    "test:actions":"node tests/actions.cjs && node tests/actions.cjs mobile nogl",
     "test:mobile": "node tests/mobile.cjs",
     "bake": "node tests/browser.cjs bake"
   }

@@ -1,18 +1,30 @@
 // Use the same projection for trails in the real-time and baked battlefields.
 const arts = [],
   artColors = ['#ffaf25', '#42dfff', '#ff87db', '#38ffaf', '#ff5521', '#b280ff'];
-function artStrike(k, from, to, accent, level, hop = 0) {
-  const limit = compact ? 42 : 76;
-  if (arts.length >= limit) arts.shift();
+function artStrike(k, from, to, accent, level, hop = 0, secondary = false) {
+  // Thin only the visual trails. The combat simulation still resolves every hit.
+  const limit = practice ? 32 : compact ? 9 : 16;
+  if (!practice && arts.some((f) => f.b === to && f.k === k && f.t < 0.095)) return;
+
+  const branch = level >= 6 && validBranch(from.branch) ? from.branch : null;
+  const signature = !!branch && !secondary && canFlourish(from);
+  if (signature && !flat) transportArt(from, to, branch, level);
+  if (arts.length >= limit) {
+    const idx = arts.findIndex((f) => !f.signature);
+    if (idx < 0) return;
+    arts.splice(idx, 1);
+  }
   arts.push({
     k,
     a: from,
     b: to,
     accent,
     level,
+    branch,
+    signature,
     hop,
     t: -hop * 0.037,
-    d: [0.5, 0.37, 0.7, 0.26, 0.63, 0.52][k],
+    d: signature ? (practice ? 0.88 : 0.74) : [0.5, 0.37, 0.7, 0.26, 0.63, 0.52][k],
   });
 }
 function drawArts(dt) {
@@ -22,7 +34,7 @@ function drawArts(dt) {
   ctx.lineJoin = 'round';
   for (let i = arts.length - 1; i >= 0; i--) {
     let fx = arts[i];
-    fx.t += dt;
+    fx.t += dt * (practice ? 1 : 1.28);
     if (fx.t >= fx.d) {
       arts.splice(i, 1);
       continue;
@@ -46,8 +58,16 @@ function drawArts(dt) {
       continue;
     let size = flat ? flatScale() : (innerHeight * 1.58 * zoom) / camRange;
     let s = clamp(size, compact ? 5.5 : 8, 42),
-      c = artColors[k],
-      alpha = Math.min(1, (1 - t) * 1.6);
+      c = fx.branch ? schoolInk[k][+(fx.branch === 'B')] : artColors[k],
+      alpha =
+        (practice
+          ? 0.97
+          : fx.signature
+            ? arts.length > 7
+              ? 0.71
+              : 0.87
+            : (hop ? 0.23 : 0.44) * (arts.length > 7 ? 0.63 : 1)) *
+        Math.min(1, (1 - t) * (fx.signature ? 2.75 : 1.6));
     const line = (pts, width, color, opacity = 1, fill = false) => {
       ctx.globalAlpha = alpha * opacity;
       ctx.beginPath();
@@ -58,7 +78,7 @@ function drawArts(dt) {
         ctx.closePath();
         ctx.fill();
       } else {
-        ctx.lineWidth = width;
+        ctx.lineWidth = width * (practice ? 1 : 0.76);
         ctx.strokeStyle = color;
         ctx.stroke();
       }
@@ -86,7 +106,7 @@ function drawArts(dt) {
       ctx.restore();
     }
     function sparks(n, r) {
-      for (let j = 0; j < n; j++) {
+      for (let j = 0; j < (practice ? n : Math.ceil(n / 3)); j++) {
         let z = j * 2.4,
           dist = r * (0.45 + (0.55 * (j % 4)) / 3),
           x = Math.cos(z) * dist,
@@ -102,6 +122,30 @@ function drawArts(dt) {
     ctx.save();
     ctx.translate(q.x, q.y);
     ctx.scale(s, s);
+
+    if (fx.branch) {
+      evolvedArt(fx, rot, len, line, edge, blade, arc, alpha);
+      ctx.restore();
+      continue;
+    }
+    if (fx.level < 3 && !hop) {
+      ctx.rotate(rot);
+      const tip = -len * (1 - fly);
+      line([Math.max(-len, tip - 2.25), 0, tip, 0], fx.level === 1 ? 0.13 : 0.19, c);
+      if (k === 1 || k === 3 || k === 5) blade(tip, 0, 0, k === 3 ? 0.88 : 1.51, 0.13);
+      else shimmer('star_06', c, tip, 0, 1.84, 1.84, t, alpha);
+      if (fly === 1) {
+        sparks(5, 0.62 + t * 2.1);
+        shimmer('star_06', c, 0, 0, 1.9, 1.9, 0, alpha * 0.9);
+      }
+      if (fx.level === 2 && fly === 1) arc(t * 1.5, 0, tau, 0.065);
+      ctx.restore();
+      continue;
+    }
+    if (fx.level >= 4) {
+      const power = (fx.level === 5 ? 6 : 4) * Math.sin(t * Math.PI);
+      shimmer(fx.level === 5 ? 'twirl_03' : 'star_06', c, 0, 0, power, power, t * 5, 0.81 * alpha);
+    }
     // Local x runs from the attacking hand towards the struck enemy.
     ctx.save();
     ctx.rotate(rot);
@@ -207,6 +251,7 @@ function drawArts(dt) {
       blade(x, 0, 0, 3, 0.24);
     }
     ctx.restore();
+    if (!practice) ctx.scale(0.54, 0.54);
     let h = Math.max(0, (t - 0.19) / 0.81);
     if (k === 0 && h) {
       let r = (accent ? 5.15 : 3.72) * (1 - (1 - h) ** 4);

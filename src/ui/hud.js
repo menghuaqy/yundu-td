@@ -20,7 +20,7 @@ let selection = null,
   nt = 0,
   framesPassed = 0;
 let playing = false,
-  sndOn = true,
+  sndOn = audioPrefs.enabled,
   audioCtx = null,
   snd = {},
   lastPlayed = {},
@@ -28,6 +28,7 @@ let playing = false,
   kick = 0;
 const descriptions = ['群攻', '弹射', '减速', '连击', '破甲', '斩将'];
 function msg(s) {
+  $('toast').classList.remove('receipt');
   $('toast').textContent = s;
   $('toast').hidden = false;
   toastTime = 2.2;
@@ -42,6 +43,7 @@ function clearChoice() {
   pick = -1;
   selection = null;
   spell = false;
+  shifting = null;
   moving = false;
   $('details').hidden = true;
   $('tips').hidden = true;
@@ -67,11 +69,15 @@ function rankPanel(t) {
     next = lv < topRank ? { ...t, lv: lv + 1 } : null;
   const compare = (name, fn) =>
     '<span>' + name + '<b>' + fn(t) + (next ? '<i> → ' + fn(next) + '</i>' : '') + '</b></span>';
-  const stages = [schools[k][9], ...breakthroughs[k]];
+  const stages = [
+    schools[k][9],
+    t.branch ? pathNotes(t) : pathsBySchool[k].A[0].name + ' / ' + pathsBySchool[k].B[0].name,
+    t.branch ? pathNotes(t) : '宗师绝学',
+  ];
   const current = Math.floor(lv / 3) - 1;
-  const milestone = (current + 2) * 3,
+  const milestone = lv >= 6 && lv < 8 ? 8 : (current + 2) * 3,
     bonus = teachingBonus(milestone);
-  const preview = bonus ? '，低阶同门增伤 ' + bonus + '%' : '';
+  const preview = bonus && milestone !== 8 ? '，低阶同门增伤 ' + bonus + '%' : '';
   const mentor = teaching(t);
   const notes = [];
   if (mentor) notes.push('受同门传功 +' + mentor + '%');
@@ -88,7 +94,14 @@ function rankPanel(t) {
     (next ? '升至 ' + (lv + 1) + ' 阶' : '已大成') +
     '</small></div>' +
     '<div class="compare">' +
-    compare('单次伤害', (u) => Math.round(damage(u))) +
+    compare('常击', (u) =>
+      lv === 5 && u.lv === 6
+        ? ['A', 'B']
+            .map((branch) => strikeValue({ ...u, branch }))
+            .filter((v, i, a) => a.indexOf(v) === i)
+            .join('/')
+        : strikeValue(u)
+    ) +
     compare('射程', (u) => (reach(u) + extraReach()).toFixed(1)) +
     '</div>' +
     '<p class="current">' +
@@ -101,7 +114,7 @@ function rankPanel(t) {
         ' 阶 · ' +
         (current < 0 ? schools[k][8] : regalia[k][milestone - 1]) +
         '</b>' +
-        stages[current + 1] +
+        (t.branch ? pathsBySchool[k][t.branch][stageOf(milestone)].note : stages[current + 1]) +
         preview +
         '</div>'
       : '') +
@@ -112,6 +125,7 @@ function inspect(t) {
   if (!t) return;
   clearChoice();
   selection = t;
+  $('debrief').open = false;
   let s = schools[t.k],
     box = $('details');
   box.hidden = false;
@@ -119,26 +133,44 @@ function inspect(t) {
     '<button id="close">×</button><h2>' +
     s[0] +
     ' · ' +
-    s[1] +
+    pathName(t) +
     '</h2>' +
     rankPanel(t) +
     '<div class="row"><button class="cta" id="up">' +
     levelText(t) +
     '</button><button id="target">目标 · ' +
-    ['最前', '最强', '残血'][t.aim] +
-    '</button></div><div class="row"><button id="move">迁移 ' +
+    aimNames[t.aim] +
+    '</button></div><div id="aimRule"></div><div id="aimPanel" hidden>' +
+    aimNames
+      .map(
+        (name, i) => '<button data-aim="' + i + '" aria-pressed="' + (i === t.aim) + '">' + name + '</button>'
+      )
+      .join('') +
+    '<button id="aimClose">收起</button></div><div class="row"><button id="move">迁移 ' +
     (moveCost() ? '20 银' : '免费') +
     '</button><button id="sell">撤回 ' +
     refund(t) +
     ' 银</button></div>';
-  $('up').onclick = () => {
+  if (t.branch && !g.running) {
+    const btn = document.createElement('button');
+    btn.id = 'respec';
+    btn.disabled = !canRespec(t) || g.gold < price(t.k);
+    btn.textContent = t.lastRespecWave === progressId() ? '本轮已重修' : '重修 ' + price(t.k) + ' 银';
+    btn.onclick = () => choosePath(t, 'respec');
+    $('move').parentElement.append(btn);
+  }
+  $('up').onclick = (event) => {
+    if (event.detail > 1 && t.lv === 6) return;
+    if (t.lv === 5) return choosePath(t);
     if (upgrade(t)) inspect(t);
     else msg(t.lv >= maxLevel() ? levelText(t) : '银两不足');
   };
-  $('target').onclick = () => {
-    t.aim = (t.aim + 1) % 3;
-    inspect(t);
-  };
+  $('target').onclick = $('aimClose').onclick = () => showAim(t);
+  for (const b of $('aimPanel').querySelectorAll('[data-aim]'))
+    b.onclick = () => {
+      t.aim = Number(b.dataset.aim);
+      inspect(t);
+    };
   $('sell').onclick = () => {
     sell(t);
     clearChoice();
@@ -182,9 +214,11 @@ function tooltip(k, el) {
     '　' +
     s[9] +
     '<br>六阶 · ' +
-    breakthroughs[k][0] +
+    pathsBySchool[k].A[0].name +
+    ' / ' +
+    pathsBySchool[k].B[0].name +
     '<br>九阶 · ' +
-    breakthroughs[k][1] +
+    '解锁所选武学的宗师绝学' +
     '</span>';
 }
 let cards = [];
@@ -222,25 +256,26 @@ schools.forEach((s, k) => {
 });
 function hud() {
   let ix = waveIndex(),
-    wave = waves[ix];
+    wave = endless() ? getWavePlan().wave : waves[ix];
   updateCampaign(ix);
+  tacticalInfo(ix);
   set('hp', g.hp + ' / ' + rule().life);
   set('money', g.gold);
-  set('income', g.w ? '本关 +' + (g.waveSilver || 0) : '');
-  set('wave', compact ? g.w + ' / ' + waves.length : g.w);
+  set('income', endless() ? '本波 +' + g.waveSilver : '预计利息 +' + interestFor(g.gold));
+  $('wave').nextElementSibling.hidden = endless();
+  set('wave', endless() ? endlessNumber() + ' / 50' : compact ? g.w + ' / ' + waves.length : g.w);
   set('kills', g.kills);
   set('time', fmt(g.clock));
   set('next', wave[0]);
   set('desc', wave[1]);
-  set('stage', '第 ' + (ix + 1) + ' 关');
+  set('stage', endless() ? '无尽 ' + endlessNumber() + ' 波' : '第 ' + (ix + 1) + ' 关');
   set('speed', g.speed + '×');
   set('auto', g.auto ? '自动开' : '自动关');
-  set('sound', sndOn ? '音效开' : '静音');
+  set('sound', sndOn ? '声音开' : '静音');
   $('start').disabled = g.running;
   $('progress').firstChild.style.width = 100 * (g.running ? g.spawned / wave[3] : 0) + '%';
   set('start', startLabel(wave));
-  $('spell').classList.toggle('on', spell);
-  $('spell').querySelector('small').textContent = g.cd > 0 ? Math.ceil(g.cd) + ' 秒' : '范围轰击';
+  skillHud();
   cards.forEach((e, i) => {
     e.classList.toggle('on', i === pick);
     e.querySelector('.price').style.color = g.gold < price(i) ? '#ef8d73' : '';
@@ -248,7 +283,22 @@ function hud() {
   if (selection && !moving) {
     set(
       'sum',
-      '间隔 ' + attackInterval(selection.k).toFixed(2) + ' 秒　累计输出 ' + Math.round(selection.total)
+      (selection.branch && g.running ? '分支 ' + (selection.cycle || 0) + ' 击 · ' : '') +
+        '间隔 ' +
+        attackInterval(selection.k, selection).toFixed(2) +
+        ' 秒　累计输出 ' +
+        Math.round(selection.total) +
+        ' · 破盾 ' +
+        Math.round(selection.broken || 0) +
+        ' · 晕 ' +
+        (selection.stunTime || 0).toFixed(1) +
+        ' 秒'
+    );
+    set(
+      'aimRule',
+      (selection.seal > 0 ? '封招 ' + selection.seal.toFixed(1) + ' 秒 · ' : '') +
+        aimRule(selection) +
+        (has(1) ? ' · 金虚线外 +10%' : '')
     );
     const cost = selection.lv < topRank ? price(selection.k, selection.lv) : 0;
     const lack = cost - g.gold,
@@ -263,32 +313,34 @@ function hud() {
     );
     $('up').disabled = locked || lack > 0;
   }
-  let str = spell
-    ? '左键释放落星诀　·　右键取消'
-    : moving
-      ? '选择新位置　·　右键取消迁移'
-      : pick >= 0
-        ? schools[pick][0] + '　左键布阵　·　按住 Shift 连建　·　右键取消'
-        : g.w === 0
-          ? '先选门派，再点草地布阵　·　滚轮缩放，右键拖动，按住中键旋转'
-          : '';
+  let str = moving
+    ? '选择新位置　·　右键取消迁移'
+    : pick >= 0
+      ? schools[pick][0] + '　左键布阵　·　按住 Shift 连建　·　右键取消'
+      : g.w === 0
+        ? '先选门派，再点草地布阵　·　滚轮缩放，右键拖动，按住中键旋转'
+        : '';
   if (compact) {
-    str = spell
-      ? '点选轰击位置'
-      : moving
-        ? '点选迁移位置'
-        : pick >= 0
-          ? schools[pick][0] + ' · ' + descriptions[pick] + '　点草地布阵'
-          : !g.w && !selection
-            ? '先选门派，再点草地布阵　·　双指缩放'
-            : '';
+    str = moving
+      ? '点选迁移位置'
+      : pick >= 0
+        ? schools[pick][0] + ' · ' + descriptions[pick] + '　点草地布阵'
+        : !g.w && !selection
+          ? '先选门派，再点草地布阵　·　双指缩放'
+          : '';
   }
+  if (spell) str = aimText() + (compact ? '' : '　·　右键取消');
   $('cancel').hidden = !compact || !(moving || spell || pick >= 0);
   $('hint').hidden = !str;
   set('hint', flat ? str.replace('，按住中键旋转', '') : str);
 }
 function modal(title, body, buttons) {
   $('dialog').className = 'glass';
+  $('dialog').scrollTop = 0;
+  for (const node of document.querySelectorAll(
+    'body > :is(div,section,aside,details,canvas,button):not(#overlay,#dojo,#boot)'
+  ))
+    node.inert = true;
   paused = true;
   keys = {};
   drag = null;
@@ -309,6 +361,7 @@ function modal(title, body, buttons) {
   }
 }
 function resume() {
+  for (const node of document.querySelectorAll('body > [inert]')) node.inert = false;
   modalKind = '';
   paused = false;
   $('overlay').hidden = true;

@@ -12,17 +12,34 @@ const simulation = [
   'data/schools',
   'data/waves',
   'data/rules',
+  'data/branches',
   'simulation/route',
   'simulation/economy',
+  'simulation/skills',
+  'simulation/draft',
+  'simulation/elites',
+  'simulation/plan',
+  'simulation/endless',
+  'simulation/target',
+  'simulation/report',
+  'simulation/status',
+  'simulation/damage',
+  'simulation/attacks',
   'simulation/battle',
+  'simulation/save',
 ];
 const scene = [
   ...simulation,
   'render/world',
   'render/atmosphere',
+  'render/nature',
   'render/lands',
   'models/shrines',
+  'models/faces',
+  'models/tailor',
+  'models/garments',
   'models/regalia',
+  'models/raiders',
   'models/actors',
 ];
 const game = [
@@ -30,19 +47,36 @@ const game = [
   'render/compat',
   'effects/audio',
   'ui/hud',
+  'ui/paths',
+  'ui/team',
   'ui/controls',
   'render/director',
+  'effects/signatures',
   'effects/martial',
   'effects/impact',
+  'ui/tactics',
   'ui/campaign',
   'ui/progress',
+  'ui/endless',
   'ui/dojo',
   'render/overlay',
   'effects/events',
   'main',
 ];
+const particles = [
+  'star_06',
+  'muzzle_01',
+  'spark_02',
+  'twirl_03',
+  'flame_02',
+  'fire_01',
+  'slash_02',
+  'scratch_01',
+  'flare_01',
+];
 const textures = ['field', 'sheet', 'faces', 'vista0', 'vista1', 'vista2'];
 const audio = [
+  'guzheng.mp3',
   'impactBell_heavy_000.ogg',
   'impactPunch_heavy_000.ogg',
   'impactGlass_medium_000.ogg',
@@ -58,6 +92,12 @@ const audio = [
   'sword-unsheathe.wav',
 ];
 function source(list) {
-  return list.map((name) => '// ' + name + '\n' + read('src/' + name + '.js').trim()).join('\n;\n');
+  const nature = list.includes('render/nature')
+    ? 'const groveMeshes=' + JSON.stringify(require('./nature.cjs')()) + ';\n'
+    : '';
+  const gear = list.includes('models/garments') ? 'const arsenal=' + read('assets/gear.json') + ';\n' : '';
+  return (
+    nature + gear + list.map((name) => '// ' + name + '\n' + read('src/' + name + '.js').trim()).join('\n;\n')
+  );
 }
-module.exports = { root, file, read, source, simulation, scene, game, textures, audio };
+module.exports = { particles, root, file, read, source, simulation, scene, game, textures, audio };

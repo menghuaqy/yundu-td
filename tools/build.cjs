@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const { Script } = require('node:vm');
 const { gzipSync } = require('node:zlib');
-const { file, read, source, game, audio, textures } = require('./project.cjs');
+const { file, read, source, game, audio, particles, textures } = require('./project.cjs');
 
 function embed(folder, name, mime) {
   const data = fs.readFileSync(file('assets', folder, name));
@@ -11,7 +11,12 @@ function embed(folder, name, mime) {
 function standalone() {
   const assets = {};
   for (const name of audio)
-    assets[name] = embed('audio', name, name.endsWith('.wav') ? 'audio/wav' : 'audio/ogg');
+    assets[name] = embed(
+      'audio',
+      name,
+      name.endsWith('.mp3') ? 'audio/mpeg' : name.endsWith('.wav') ? 'audio/wav' : 'audio/ogg'
+    );
+  for (const id of particles) assets[id + '.png'] = embed('particles', id + '.png', 'image/png');
   for (const name of textures) assets[name] = embed('textures', name + '.webp', 'image/webp');
   const script = [
     '/* ' + read('vendor/LICENSE.txt') + ' */',

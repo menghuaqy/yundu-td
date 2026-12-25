@@ -1,7 +1,37 @@
+const memory = new Map();
+function modeTabs() {
+  const nav = document.createElement('div');
+  nav.className = 'modeTabs';
+  for (const [id, name] of Object.entries({
+    campaign: '常规战役',
+    endless: '无尽 · 50 波',
+  })) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.dataset.mode = id;
+    b.setAttribute('aria-pressed', String(id === activeMode));
+    b.onclick = () => switchMenu(id);
+    nav.append(b);
+  }
+  $('dialog').querySelector('h1').after(nav);
+}
+function switchMenu(id) {
+  if (g.mode === activeMode && preparing() && g.w && !paused) storeGame();
+  activeMode = id;
+  saveKey = slots[id];
+  protectSave = false;
+  checkpoint = null;
+  resetBoard({ ...fresh(), mode: id });
+  if (id === 'endless') return endlessMenu();
+  offerContinue();
+}
 function storeGame() {
   // Only record a safe boundary, never a half-finished fight.
-  if (g.running || g.dead || g.mobs.length) return;
-  checkpoint = JSON.stringify({ ...g, waiting: -1, next: 0, spawned: 0 });
+  const saved = snapshot(g);
+  if (!saved) return;
+  checkpoint = saved;
+  if (protectSave) return;
+  memory.set(saveKey, saved);
   try {
     localStorage.setItem(saveKey, checkpoint);
     persistent = true;
@@ -9,15 +39,23 @@ function storeGame() {
     persistent = false;
   }
 }
+let protectSave = false;
 function discard() {
   checkpoint = null;
+  if (protectSave) return;
+  memory.set(saveKey, null);
   try {
     localStorage.removeItem(saveKey);
-  } catch {}
+  } catch {
+    persistent = false;
+  }
 }
 function resetBoard(state) {
   arts.length = 0;
   g = state;
+  featured = null;
+  showUntil = 0;
+  rememberBattle();
   keys = {};
   mouse = drag = null;
   fingers.clear();
@@ -33,51 +71,47 @@ function resetBoard(state) {
   resume();
   $('toast').hidden = true;
   if (g.draft) draft();
+  else if (g.pending) migratePaths();
 }
 function restart() {
+  if (endless()) return newEndless();
+  protectSave = false;
   discard();
-  resetBoard(fresh());
+  resetBoard({ ...fresh(), mode: activeMode });
   chooseDifficulty();
 }
 function restore() {
   if (!checkpoint) return;
-  const state = JSON.parse(checkpoint);
-  state.difficulty ??= 1;
-  if (state.waveSilver === undefined) {
-    state.retrain = true;
-    state.waveSilver = 0;
-  }
-  state.waiting = -1;
+  const state = migrateSave(checkpoint, activeMode);
   resetBoard(state);
-  if (!state.draft)
+  if (!state.pending) storeGame();
+  if (!state.draft && !state.pending)
     msg(state.retrain ? '旧阵已恢复 · 开战前可免费迁移、全额撤回' : '已恢复布阵，准备好后手动迎战');
 }
 function offerContinue() {
   chooseDifficulty();
   try {
-    const data = localStorage.getItem(saveKey);
-    if (!data) return;
-    const a = JSON.parse(data);
-    if (
-      !Number.isInteger(a.w) ||
-      a.w < 0 ||
-      a.w >= waves.length ||
-      a.running ||
-      a.dead ||
-      !Array.isArray(a.towers) ||
-      !Array.isArray(a.mobs) ||
-      a.mobs.length ||
-      !Array.isArray(a.boons) ||
-      !a.boons.every((i) => Number.isInteger(i) && gifts[i]) ||
-      !a.towers.every((t) => schools[t.k] && lvDamage[t.lv] && Number.isFinite(t.total)) ||
-      (a.draft && !drafts.includes(a.w)) ||
-      !Number.isFinite(a.hp) ||
-      !Number.isFinite(a.gold) ||
-      !Number.isFinite(a.clock)
-    )
+    const data = stored(saveKey);
+    if (data === null) return;
+    let a;
+    try {
+      a = migrateSave(data, activeMode);
+    } catch (err) {
+      protectSave = true;
+      modalKind = 'invalid';
+      modal(
+        '存档暂不可用',
+        (err.message === '存档版本不受支持' ? err.message : '存档损坏') +
+          '，已保留原记录。临时试玩仅在本次页面中保存。',
+        [
+          ['临时试玩', chooseDifficulty, 'cta'],
+          ['清除并重开', () => confirmRestart(offerContinue)],
+        ]
+      );
+      modeTabs();
       return;
-    if (a.difficulty !== undefined && ![0, 1, 2].includes(a.difficulty)) return;
-    checkpoint = data;
+    }
+    checkpoint = snapshot(a);
     modalKind = 'save';
     modal(
       '续守云渡关',
@@ -102,8 +136,10 @@ function offerContinue() {
         ['新开一局', () => confirmRestart(offerContinue)],
       ]
     );
+    modeTabs();
   } catch {
     persistent = false;
+    protectSave = true;
   }
 }
 function confirmRestart(back) {

@@ -26,7 +26,7 @@ require('./runner.cjs')
     );
     assert(await ev('document.querySelector("#boot")?.hidden'));
     assert.equal(await ev('document.body.dataset.mode'), noGL ? '兼容' : '3D');
-    await shot('share-start');
+    await shot((noGL ? 'lite-' : '3d-') + 'share-start');
     const tap = async (x, y) => {
       await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
       await wait(65);
@@ -46,12 +46,18 @@ require('./runner.cjs')
     await button('#schoolList button:nth-child(3)');
     await button('#ranks button:last-child');
     assert((await ev('document.querySelector("#moveName").textContent')).includes('月照寒江'));
+    await button('#styles button:last-child');
+    assert.equal(
+      await ev('document.querySelector("#styles button:last-child").getAttribute("aria-pressed")'),
+      'true'
+    );
     await button('#backFromDojo');
     await button('.level[data-level="1"]');
+    await button('#defaultSkills');
     await button('.card:nth-child(4)');
     if (noGL) await tap(230, 200);
     else await tap(244, 231);
-    await shot('share-placement');
+    await shot((noGL ? 'lite-' : '3d-') + 'share-placement');
     const money = await ev('document.querySelector("#money").textContent');
     console.log(money);
     assert.equal(money, '295');
@@ -64,7 +70,7 @@ require('./runner.cjs')
         '[document.querySelector("#time").textContent,document.querySelector("#kills").textContent,performance.getEntriesByType("resource").filter(e=>e.responseStatus>=400).map(e=>e.name)]'
       )
     );
-    await shot('share-battle');
+    await shot((noGL ? 'lite-' : '3d-') + 'share-battle');
     assert(await ev('Number(document.querySelector("#kills").textContent)>0'));
     assert(await ev('Number(document.querySelector("#money").textContent)>295'));
     assert.equal(

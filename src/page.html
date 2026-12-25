@@ -17,17 +17,19 @@
 </div>
 <div class="controls glass">
 <button id="mode" title="切换实时 3D 和兼容模式，保留本局进度">3D</button>
-<button id="speed" title="倍速 F">1×</button><button id="auto">自动开</button><button id="sound" title="音效 M">音效开</button>
+<button id="speed" title="倍速 F">1×</button><button id="auto">自动开</button><button id="sound" title="音乐与音效 M，暂停可调音量">声音开</button>
 <button id="follow" aria-label="战斗跟拍">跟拍</button><button id="home" title="全景 Home"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6M8 12h8m-4-4v8"/></svg></button>
 <button id="full" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M3 3l6 6m6 6 6 6"/></svg></button>
 <button id="pause" title="暂停 / 操作说明 Esc">Ⅱ</button>
 </div></div>
 <section id="mission" class="glass"><button id="brief" title="查看关卡与心法"><span id="chapter"></span><span id="trail"></span></button><span id="stage"></span><strong id="next"></strong><p id="desc"></p><div id="progress"><i></i></div><button id="start" class="cta">开始守关</button></section>
 <canvas id="map" width="420" height="234" class="glass"></canvas><button id="cancel" hidden>取消</button>
-<section id="details" class="glass" hidden></section><div id="hint"></div><div id="toast" hidden></div><div id="tips" hidden class="glass"></div>
-<div id="toolbar" class="glass"><button id="spell"><kbd>Q</kbd><b>劫</b><span>落星诀</span><small>范围轰击</small></button></div>
+<aside id="intelBar"><div id="eliteTip" class="glass" hidden></div><div id="leaders" class="glass" hidden></div></aside>
+<details id="debrief" class="glass" hidden><summary></summary><div id="recap"></div></details>
+<section id="details" class="glass" hidden></section><div id="hint"></div><div id="toast" role="status" hidden></div><div id="tips" hidden class="glass"></div>
+<div id="toolbar" class="glass"><button id="spell"><kbd>Q</kbd><b>劫</b><span>落星诀</span><small>范围轰击</small></button><button id="second"><kbd>W</kbd><b>定</b><span>千斤坠</span><small></small></button></div>
 <div id="overlay" hidden><div id="dialog" class="glass"></div></div>
-<section id="dojo" hidden><header class="glass"><strong id="moveName"></strong><span id="moveInfo"></span></header>
+<section id="dojo" hidden><header class="glass"><strong id="moveName"></strong><div id="styles"></div><span id="moveInfo"></span></header>
 <footer class="glass"><div id="schoolList"></div><div id="ranks" aria-label="选择演武阶级"></div><button id="backFromDojo" class="cta">返回</button></footer></section>
 <script>
 window.addEventListener('error',function(e){

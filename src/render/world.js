@@ -112,6 +112,12 @@ const getGeo = (key, make) => {
   if (!geometries.has(key)) geometries.set(key, make());
   return geometries.get(key);
 };
+const tiles = new T.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.72,
+  flatShading: true,
+  side: T.DoubleSide,
+});
 const plain = new T.MeshStandardMaterial({ roughness: 0.87, flatShading: true }),
   colored = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, flatShading: true });
 function group(parent, x = 0, y = 0, z = 0) {
@@ -160,7 +166,11 @@ function rod(p, c, a, b, r, r2 = r, n = 6) {
   return q;
 }
 // Bake rigid assemblies once. Only joints remain as independently animated drawables.
-function merge(root, shadow = true) {
+function merge(root, shadow = true, sculpted = false) {
+  const indices = [],
+    normals = [],
+    normal = V(),
+    space = new T.Matrix3();
   let ps = [],
     cs = [],
     v = V(),
@@ -174,18 +184,33 @@ function merge(root, shadow = true) {
       idx = geo.index,
       M = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld),
       c = m.material.color;
-    for (let i = 0; i < (idx ? idx.count : attr.count); i++) {
-      v.fromBufferAttribute(attr, idx ? idx.getX(i) : i).applyMatrix4(M);
+    if (sculpted) space.getNormalMatrix(M);
+    // Sculpted surfaces already carry smooth normals. Reuse vertices inside each part.
+    const first = ps.length / 3;
+    if (sculpted)
+      for (let i = 0; i < (idx ? idx.count : attr.count); i++) indices.push(first + (idx ? idx.getX(i) : i));
+    for (let i = 0; i < (!sculpted && idx ? idx.count : attr.count); i++) {
+      const vertex = !sculpted && idx ? idx.getX(i) : i;
+      v.fromBufferAttribute(attr, vertex).applyMatrix4(M);
       ps.push(v.x, v.y, v.z);
-      cs.push(c.r, c.g, c.b);
+
+      const light = geo.attributes.tone ? geo.attributes.tone.getX(vertex) : 1;
+      cs.push(c.r * light, c.g * light, c.b * light);
+      if (sculpted) {
+        normal.fromBufferAttribute(geo.attributes.normal, vertex).applyNormalMatrix(space);
+        normals.push(normal.x, normal.y, normal.z);
+      }
     }
   });
   root.clear();
   let geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(ps, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(cs, 3));
-  geo.computeVertexNormals();
-  let q = new T.Mesh(geo, colored);
+  if (sculpted) {
+    geo.setIndex(indices);
+    geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+  } else geo.computeVertexNormals();
+  let q = new T.Mesh(geo, sculpted ? figureMat : colored);
   q.castShadow = shadow;
   q.receiveShadow = true;
   root.add(q);
@@ -201,7 +226,11 @@ function instance(root, cast = true) {
     }
   });
   for (let [geo, arr] of list) {
-    let mesh = new T.InstancedMesh(geo, plain, arr.length);
+    let mesh = new T.InstancedMesh(
+      geo,
+      geo.userData.tiles ? tiles : geo.attributes.color ? colored : plain,
+      arr.length
+    );
     arr.forEach((m, i) => {
       mesh.setMatrixAt(i, m.matrixWorld);
       mesh.setColorAt(i, m.material.color);

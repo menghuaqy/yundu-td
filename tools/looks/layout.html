@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+    云渡守关 · 三种面容
+  </title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #ffebc6;
+      background: #0c1822;
+      font:
+        16px 'Microsoft YaHei',
+        sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #view {
+      position: fixed;
+      inset: 0;
+      touch-action: none;
+      cursor: grab;
+    }
+    #view:active {
+      cursor: grabbing;
+    }
+    header,
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 18px 3.4%;
+      position: relative;
+      z-index: 1;
+      background: #0c1822;
+    }
+    h1 {
+      font:
+        700 31px KaiTi,
+        serif;
+      margin: 0;
+      letter-spacing: 0.1em;
+    }
+    h1 small {
+      color: #8eaaa9;
+      font:
+        14px 'Microsoft YaHei',
+        sans-serif;
+      letter-spacing: 0.3em;
+      margin-left: 20px;
+    }
+    nav {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      justify-content: center;
+    }
+    button,
+    select {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid #55635f;
+      color: #ffe7bc;
+      background: #162932;
+      border-radius: 7px;
+      padding: 8px 15px;
+    }
+    button:hover,
+    button[aria-pressed='true'] {
+      background: #ffd387;
+      color: #331f15;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      gap: 2px;
+      min-height: 0;
+    }
+    section {
+      position: relative;
+      flex: 1;
+      text-align: center;
+      background: radial-gradient(ellipse at center, #485361, #1d2a3c 68%, #1a2434);
+      border-top: 1px solid #725d4d;
+    }
+    section:nth-child(2) {
+      background: radial-gradient(ellipse at center, #50635c, #1d3436 68%, #152529);
+    }
+    section:last-child {
+      background: radial-gradient(ellipse at center, #654a4d, #3e2932 68%, #281f29);
+    }
+    h2 {
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      margin: 0;
+      padding: 24px 0 42px;
+      width: 100%;
+      font:
+        700 28px KaiTi,
+        serif;
+      letter-spacing: 0.12em;
+      pointer-events: none;
+      background: linear-gradient(#09121dca, transparent);
+      text-shadow: 0 2px 3px #000;
+    }
+    b {
+      color: #ecc28a;
+      font: italic 20px Georgia;
+      margin-right: 16px;
+    }
+    footer small {
+      color: #a5b8bc;
+    }
+    #single {
+      display: none;
+    }
+    #error {
+      position: fixed;
+      inset: 30% 0;
+      text-align: center;
+    }
+    @media (max-width: 760px) {
+      header,
+      footer {
+        flex-direction: column;
+        padding: 9px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+      h1 small {
+        font-size: 12px;
+      }
+      h2 {
+        font-size: 21px;
+        padding: 14px 0 25px;
+      }
+      button,
+      select {
+        font-size: 14px;
+        padding: 7px 10px;
+      }
+      #single {
+        display: flex;
+      }
+      section:not(.active) {
+        display: none;
+      }
+      footer small {
+        display: none;
+      }
+    }
+    @media (max-height: 560px) {
+      h1 {
+        display: none;
+      }
+      header,
+      footer {
+        padding: 6px;
+        justify-content: center;
+      }
+      h2 {
+        font-size: 18px;
+        padding: 10px 0 25px;
+      }
+      footer small {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <h1>云渡守关<small>人物选型</small></h1>
+    <nav>
+      <button id="prev" aria-label="上一位">◀</button
+      ><select id="role" aria-label="人物"></select
+      ><button id="next" aria-label="下一位">▶</button
+      ><select id="rank" aria-label="阶级"></select>
+    </nav>
+  </header>
+  <main>
+    <section class="active">
+      <h2><b>A</b>灵动国漫</h2>
+    </section>
+    <section>
+      <h2><b>B</b>清逸江湖</h2>
+    </section>
+    <section>
+      <h2><b>C</b>圆脸小侠</h2>
+    </section>
+  </main>
+  <canvas id="view"></canvas
+  ><canvas id="safeview" hidden></canvas>
+  <div id="error" hidden>此预览需要 WebGL 2</div>
+  <footer>
+    <nav id="single"><button>A</button><button>B</button><button>C</button></nav>
+    <small>左右拖动旋转　·　滚轮缩放　·　方向键切换角色</small>
+    <nav>
+      <button id="reset">正面</button><button id="body">全身</button><button id="move">动作</button
+      ><button id="spin">旋转</button>
+    </nav>
+  </footer>
+</html>

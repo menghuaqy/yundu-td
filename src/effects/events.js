@@ -18,11 +18,22 @@ emit = (event, u, v, big) => {
     }
   }
   campaignEvent(event, u, v);
+  if (event === 'active') {
+    sound(
+      { anchor: 'impactBell_heavy_000', shift: 'sword-unsheathe', drum: 'impactPunch_heavy_000' }[v],
+      0.49,
+      v === 'drum' ? 0.65 : 1,
+      100,
+      'focus'
+    );
+    flash(u, '#8ff7e2', skillRadius(v) || 3);
+    msg(techniquesActive[v][0] + ' · 已施放');
+  }
   if (event === 'cast') {
     flash(u, '#ffba45', spellRadius());
     burst(u, '#ffad21', 29, 2);
     kick = 0.46;
-    sound('spell', 0.54);
+    sound('spell', 0.54, 1, 120, 'focus');
     for (let i = 0; i < 7; i++) {
       let x = u.x + rand(-6, 6),
         z = u.z + rand(-5, 5);
@@ -38,7 +49,7 @@ emit = (event, u, v, big) => {
     const m = models.get(u) || createModel(u, false);
     m.attack = motionLength[u.k];
     strike3D(u, v, big);
-    if (u.k !== 1) artStrike(u.k, u, v, big, u.lv);
+    if (u.k !== 1) artStrike(u.k, u, v, big, skillRank(u));
     sound(
       [
         'impactPunch_heavy_000',
@@ -50,21 +61,23 @@ emit = (event, u, v, big) => {
       ][u.k],
       u.k === 3 ? 0.24 : 0.31,
       [0.88, 1.18, 1.24, 1.23, 0.65, 0.85][u.k],
-      115
+      115,
+      'hit',
+      u
     );
   }
-  if (event === 'secondary') artStrike(u.k, u, v, big, u.lv);
-  if (event === 'special') {
-    flash(v, u.k === 2 ? '#92f5ff' : '#ffba48', big, 0.5);
-    burst(v, u.k === 2 ? '#c6ffff' : '#ffe3a1', 8);
+  if (event === 'secondary') artStrike(u.k, u, v, big, skillRank(u), 0, true);
+  if (event === 'special' && (practice || u.k !== 1)) {
+    flash(v, u.k === 2 ? '#92f5ff' : '#ffba48', big * 0.64, 0.32);
+    burst(v, u.k === 2 ? '#c6ffff' : '#ffe3a1', 3);
   }
-  if (event === 'chain') artStrike(1, u, v, big >= 3, 1, big);
-  if (event === 'splash' && !flat) flash(u, schools[v.k][6], big, 0.47);
+  if (event === 'chain') artStrike(1, u, v, big >= 3, big ? 1 : skillRank(u), big);
+  if (event === 'splash' && !flat && practice) flash(u, schools[v.k][6], big, 0.47);
   if (event === 'hit') {
     let m = models.get(u);
-    if (m) m.hurt = 0.155;
-    const space = (compact ? 7 : 4) / zoom;
-    if (texts.length < (compact ? 12 : 32) && !texts.some((a) => a.t < 0.4 && range(a, u) < space)) {
+    if (m) m.hurt = big ? 0.12 : 0.06;
+    const space = (compact ? 9 : 6) / zoom;
+    if (texts.length < (compact ? 4 : 8) && !texts.some((a) => a.t < 0.5 && range(a, u) < space)) {
       texts.push({
         x: u.x + rand(-0.8, 0.8),
         z: u.z,
@@ -76,13 +89,16 @@ emit = (event, u, v, big) => {
       });
     }
     if (big) {
-      burst(u, '#ff8e22', 7);
-      sound('impactMetal_medium_000', 0.25, 0.89);
-      kick = 0.12;
+      burst(u, '#ff8e22', 2);
+      sound('impactMetal_medium_000', 0.25, 0.89, 120, 'hit', u);
     }
   }
   if (event === 'kill') {
-    if (texts.length < 55)
+    if (
+      u.k === 5 ||
+      (texts.length < (compact ? 7 : 12) &&
+        !texts.some((a) => a.silver && a.t < 0.32 && range(a, u) < 6 / zoom))
+    )
       texts.push({
         x: u.x,
         z: u.z,
@@ -93,9 +109,9 @@ emit = (event, u, v, big) => {
         c: '#ffda62',
         silver: true,
       });
-    sound('handleCoins1', u.k === 5 ? 0.47 : 0.15, 1.17, 240);
+    sound('handleCoins1', u.k === 5 ? 0.47 : 0.15, 1.17, 310, u.k === 5 ? 'focus' : 'hit', u);
     defeat(u);
-    burst(u, '#ffde77', 5);
-    sound('impactSoft_heavy_000', 0.26, 0.93);
+    burst(u, '#ffde77', u.k === 5 ? 8 : 1);
+    sound('impactSoft_heavy_000', 0.21, 0.93, 145, 'hit', u);
   }
 };
