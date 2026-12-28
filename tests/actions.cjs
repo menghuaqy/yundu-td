@@ -36,7 +36,7 @@ require('./runner.cjs')
     }
     const at = (x, z) => ev('Object.values(qa.at(' + x + ',' + z + '))');
     try {
-      assert.equal(await ev('document.querySelectorAll(".modeTabs button").length'), 2);
+      assert.equal(await ev('document.querySelectorAll(".modeTabs button").length'), 0);
       await tap('.level[data-level="1"]');
       for (const k of ['drum', 'shift']) await tap('#dialog [data-skill="' + k + '"]');
       await tap('#acceptSkills');
@@ -88,7 +88,9 @@ require('./runner.cjs')
       await tap('#defaultSkills');
       await ev('qa.localWin()');
       assert.equal((await ev('qa.state()'))[3], 1);
-      await tap('#dialog>button:nth-of-type(2)');
+      assert.match(await ev('document.querySelector("#dialog h1").textContent'), /是否继续闯关/);
+      await shot('continue-' + suffix);
+      await tap('#dialog>.cta');
       assert.deepEqual(await ev('qa.mode()'), ['endless', 0, 10, 500, false, 2]);
       console.log('PASS', suffix, 'interest, skills, attack, impact, shift, reload and memory-only victory');
     } catch (e) {

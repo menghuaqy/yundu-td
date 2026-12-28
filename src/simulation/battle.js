@@ -12,6 +12,7 @@ function wavePressure(w) {
 }
 function start() {
   if (
+    g.scrollPending ||
     g.pending ||
     g.running ||
     g.draft ||
@@ -31,6 +32,8 @@ function start() {
   g.waiting = -1;
   g.elapsed = 0;
   beginReport();
+  for (const t of g.towers) credit({ k: -1 }, sourceHit(t), 0, 0);
+  for (const t of g.towers) if ([5, 8].includes(t.lv)) trackRank(t);
   g.lastInterest = g.closingGold = null;
   emit('wave');
 }
@@ -40,7 +43,7 @@ function spawn() {
   let hp =
     (k === 5 ? rule().boss : rule().hp) *
     base *
-    (endless() ? 1 : wavePressure(g.w)) *
+    (endless() ? (k === 5 ? 1 : endlessPressure(endlessNumber())) : wavePressure(g.w)) *
     (endless() ? 2.05 : (1 + g.w * 0.035) * (1 + Math.max(g.w - 10, 0) * (k === 5 ? 0.035 : 0.022))) *
     [
       1,
@@ -110,7 +113,7 @@ function phase(m) {
   }
 }
 function tick(dt) {
-  if (g.pending || g.dead || g.draft) return;
+  if (g.scrollPending || g.pending || g.dead || g.draft) return;
   if (!g.running) {
     if (g.waiting >= 0 && g.auto && g.towers.length) {
       g.clock += dt;
@@ -138,6 +141,7 @@ function tick(dt) {
     if (m.hp <= 0) {
       const silver = bounty(m.k);
       g.gold += silver;
+      checkRanks();
       g.waveSilver += silver;
       g.kills++;
       noteEnemy(m);
@@ -178,6 +182,12 @@ function tick(dt) {
       if (!g.hp) {
         g.running = false;
         g.dead = -1;
+        if (g.report)
+          Object.assign(g.report, {
+            fatal: g.report.leaks.at(-1),
+            balance: g.gold,
+            missed: missedRank(g.report),
+          });
         emit('over', m);
         return;
       }
@@ -191,12 +201,21 @@ function tick(dt) {
   if (!g.mobs.length && g.spawned === waves[currentTemplate() - 1][3]) {
     g.running = false;
     finishWave();
+    if (endless()) {
+      g.gold += endlessReward;
+      g.waveSilver += endlessReward;
+    }
     settleInterest();
     g.waiting = rule().wait - (g.w < 10 ? 0 : 2);
     if (endless()) {
       g.endlessWave++;
-      g.gold += 150;
-      g.waveSilver += 150;
+
+      if (g.endlessWave % 5 === 0 && g.endlessWave < 50) {
+        g.scrollPending = g.endlessWave;
+        g.lastBossText = g.report?.leaks.some((a) => a.k === 5)
+          ? '首领漏过'
+          : g.report?.bossRoad.map(([name, d]) => name + ' ' + Math.round(d * 100) + '%').join(' · ') || '';
+      }
       if (g.endlessWave === endlessLimit) {
         g.dead = 1;
         emit('over');

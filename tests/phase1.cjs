@@ -345,7 +345,7 @@ function suite() {
   const draft = { ...g, w: 3, draft: true, offerIds: [0, 1, 2] };
   assert(migrateSave(snapshot(draft)).draft);
   for (const bad of [
-    { schemaVersion: 5 },
+    { schemaVersion: schemaVersion + 1 },
     { gold: -1 },
     { difficulty: 5 },
     { mobs: [{}] },

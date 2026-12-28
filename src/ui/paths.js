@@ -15,7 +15,9 @@ function pathCards(t, kind) {
         (current ? 'disabled' : '') +
         '><b>' +
         stages[0].name +
-        '</b><strong>' +
+        '</b><span>' +
+        roleNote(stages[0].name) +
+        '</span><strong>' +
         strikeValue(u) +
         ' 伤 · ' +
         attackInterval(t.k, u).toFixed(2) +
@@ -41,6 +43,7 @@ function choosePath(t, kind = 'upgrade', commit) {
     cost = legacy ? 0 : price(t.k, change ? 0 : old);
   if (!legacy && (paused || g.gold < cost || (change ? !canRespec(t) : old !== 5 || maxLevel() < 6))) return;
   const back = () => {
+    rankLock = 0;
     resume();
     if (g.towers.includes(t)) inspect(t);
   };
@@ -56,11 +59,17 @@ function choosePath(t, kind = 'upgrade', commit) {
       attackInterval(t.k, t).toFixed(2) +
       ' 秒 · ' +
       (reach(t) + extraReach()).toFixed(1) +
-      ' 米<br>' +
+      ' 米<br>常击不含持续毒、追击和条件暴击<br>' +
       (legacy
         ? '旧档免费选支 · 全部选完后统一保存'
         : change
-          ? '本关间限一次 · 扣 ' + cost + ' 银，手续费不计入撤回'
+          ? '' +
+            (t.k === 5 && t.branch === 'B'
+              ? '对首领 1.35 → 2.05 倍，失去击杀返还间隔，杂兵双伤线 45% → 25%。'
+              : '') +
+            '本关间限一次 · 扣 ' +
+            cost +
+            ' 银，手续费不计入撤回'
           : '本次 ' +
             cost +
             ' 银 · 从当前升至九阶共 ' +
@@ -84,7 +93,7 @@ function choosePath(t, kind = 'upgrade', commit) {
   for (const btn of box.querySelectorAll('[data-path]'))
     btn.onclick = (event) => {
       if (event.detail > 1) return;
-      if (!btn.isConnected) return;
+      if (!btn.isConnected || !paused || (!legacy && modalKind !== 'branch')) return;
       const b = btn.dataset.path;
       if (legacy) return commit(b);
       if (t.lv !== old || !(change ? respec(t, b) : upgrade(t, b))) {
@@ -92,6 +101,7 @@ function choosePath(t, kind = 'upgrade', commit) {
         msg('条件已变化，未扣银两');
         return;
       }
+      trackRank(watched());
       storeGame();
       back();
       msg(pathName(t) + ' · ' + t.lv + ' 阶');
@@ -117,4 +127,15 @@ function migratePaths() {
       '弟子 ' + (i + 1) + ' / ' + list.length + '　坐标 ' + t.x.toFixed(1) + '，' + t.z.toFixed(1);
   }
   next(0);
+}
+
+function roleNote(n) {
+  return (
+    {
+      暴雨梨花: '连射暴击 · 持续直击',
+      夺命毒针: '叠毒穿甲 · 传毒',
+      独孤九剑: '持续锁定首领',
+      夺命连环剑: '斩杀杂兵 · 击杀返还间隔',
+    }[n] || ''
+  );
 }

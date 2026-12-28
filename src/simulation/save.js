@@ -1,4 +1,4 @@
-const schemaVersion = 4;
+const schemaVersion = 5;
 function snapshot(state) {
   if (state.running || state.dead || state.mobs.length) return null;
   const { report, mobs, elapsed, events, frame, ...safe } = state;
@@ -48,7 +48,23 @@ function migrateSave(data, expectedMode) {
     a.historyMissing = true;
     a.schemaVersion = 4;
   }
+  if (a.schemaVersion === 4) {
+    const n = a.mode === 'endless' ? Math.max(0, Math.min(9, Math.floor(a.endlessWave / 5))) : 0;
+    a.scrollChoices = Array.from({ length: n }, (_, i) => (i % 2 ? 'mob' : 'flag'));
+    a.scrollPending = null;
+    a.schemaVersion = 5;
+  }
   if (a.schemaVersion !== schemaVersion) throw Error('存档版本不受支持');
+  const p = a.scrollPending,
+    n = a.mode === 'endless' ? Math.min(9, Math.floor(a.endlessWave / 5)) : 0;
+  if (
+    !Array.isArray(a.scrollChoices) ||
+    a.scrollChoices.some((s) => !Object.keys(scrollNames).includes(s)) ||
+    a.scrollChoices.length !== n - Number(p !== null) ||
+    (p !== null &&
+      (a.mode !== 'endless' || p !== a.endlessWave || p < 5 || p > 45 || p % 5 || a.pending || a.draft))
+  )
+    throw Error('秘卷记录损坏');
   const positive = (n) => Number.isFinite(n) && n >= 0;
   const integer = (n) => positive(n) && Number.isSafeInteger(n);
   const expected = drafts.filter((w) => w < a.w || (w === a.w && !a.draft)).length;
@@ -154,10 +170,10 @@ function migrateSave(data, expectedMode) {
       ? a.lastInterest !== null
       : !integer(a.closingGold) || (!oldPayout && interestFor(a.closingGold) !== a.lastInterest)) ||
     !integer(a.totalInterest) ||
-    a.totalInterest > interestCap * a.w ||
+    a.totalInterest > interestCap * (a.mode === 'endless' ? a.endlessWave : a.w) ||
     (a.lastInterest !== null &&
       (!integer(a.lastInterest) || a.lastInterest > interestCap || a.lastInterest > a.totalInterest)) ||
-    (a.mode === 'endless' && (a.totalInterest || a.lastInterest !== null))
+    (a.mode === 'endless' && a.endlessWave === 0 && a.lastInterest !== null)
   )
     throw Error('利息记录损坏');
   // Retire team links and temporary bonuses in older campaign, victory and endless saves.

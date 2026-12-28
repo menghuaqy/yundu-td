@@ -64,7 +64,10 @@ function trial(config) {
   if (carry) {
     assert(report.win);
     g = inheritVictory(victorySnapshot(g));
+    let guard = 0;
     while (!g.dead) {
+      assert(++guard <= 50);
+      if (g.scrollPending) assert(chooseScroll('flag', g.endlessWave));
       for (const t of [g.towers[4], g.towers[3], g.towers[1], g.towers[2]])
         while (t.lv < 9 && upgrade(t, paths[t.k])) {}
       play();

@@ -2140,3 +2140,125 @@ body:has(#leaders:not([hidden]), #eliteTip:not([hidden])) #toast {
 #dialog .modeTabs button[aria-pressed='true'] {
   background: linear-gradient(140deg, #a74d2b, #703327);
 }
+
+#more {
+  display: none;
+}
+#map {
+  bottom: 154px;
+}
+#watch {
+  position: absolute;
+  bottom: 161px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 1;
+}
+#watch.ready {
+  border: 2px solid #ffd27b;
+}
+#watch button,
+#track,
+#scout button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+#track {
+  width: 100%;
+  margin-top: 4px;
+}
+#scout {
+  color: #ffdc92;
+  pointer-events: auto;
+  padding: 5px;
+  font-size: 13px;
+}
+#debrief[open] {
+  max-height: 52dvh;
+  overflow: auto;
+  max-width: 94vw;
+}
+.mobile #watch {
+  bottom: calc(var(--bar) + var(--gap) + 47px);
+}
+.mobile #watch button {
+  font-size: 12px;
+}
+.mobile #more,
+.mobile #auto {
+  display: block;
+}
+.mobile .controls:not(.expanded) :is(#sound, #follow, #home, #full, #mode) {
+  display: none;
+}
+.mobile .controls.expanded {
+  flex-wrap: wrap;
+  max-width: 94vw;
+  z-index: 3;
+}
+.mobile .controls.expanded button {
+  display: block;
+}
+body:has(#leaders:not([hidden])) #toast {
+  top: 42%;
+  pointer-events: none;
+}
+.training #watch {
+  display: none;
+}
+
+.ranks4 button {
+  font-size: 12px;
+  padding: 6px;
+}
+.ranks4 [data-unit] {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.ranks4 button:disabled {
+  opacity: 0.85;
+}
+#dialog button.scrollCard {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  margin: 8px 0;
+  padding: 12px;
+  line-height: 1.55;
+  color: #d9e6db;
+}
+#dialog .scrollCard b {
+  color: #ffda92;
+}
+#dialog:has(.scrollCard) h1 {
+  font-size: clamp(17px, 4vw, 28px);
+}
+#dialog .ranks4 button {
+  margin: 3px;
+  padding: 6px;
+  font-size: 13px;
+}
+#dialog summary {
+  cursor: pointer;
+  color: #fed68e;
+  margin: 12px;
+}
+#unityInfo {
+  color: #a2d9cd;
+}
+.mobile .controls.expanded {
+  position: relative;
+  background: #142329;
+}
+#watch button {
+  touch-action: manipulation;
+}
+#intelBar:has(#scout:not([hidden])) {
+  z-index: 1;
+}
+.vertical:has(#details:not([hidden])) #scout {
+  display: none;
+}

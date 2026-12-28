@@ -104,8 +104,19 @@ function suite() {
   start();
   g.spawned = getWavePlan().units.length;
   step();
-  assert.equal(g.gold, 650);
-  assert.equal(g.totalInterest, 0);
+  assert.equal(g.closingGold, 650);
+  assert.equal(g.gold, 682);
+  assert.equal(g.totalInterest, 32);
+  settleInterest();
+  assert.equal(g.gold, 682);
+  const savedEndless = snapshot(g);
+  g = migrateSave(savedEndless, 'endless');
+  assert.equal(g.gold, 682);
+  assert.equal(g.totalInterest, 32);
+  const previousEndless = JSON.parse(savedEndless);
+  Object.assign(previousEndless, { totalInterest: 0, lastInterest: null, closingGold: null, gold: 650 });
+  assert.equal(migrateSave(JSON.stringify(previousEndless)).gold, 650);
+  assert.throws(() => migrateSave(JSON.stringify({ ...previousEndless, totalInterest: 101 })));
   console.log(
     'PASS campaign interest in all difficulties, cap, final kill, legacy saves, draft reload, retries, victory and endless isolation'
   );

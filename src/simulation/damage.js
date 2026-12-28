@@ -13,6 +13,7 @@ function deal(m, v, h, crit = false) {
     s = direct ? martial(t) : null;
   if (g.report && t?.branch) g.report.styles[pathName(t)] = t.lv;
   if (m.eliteId) eliteHit(m);
+  if (t && endless()) v *= scrollFactor(m);
   if (m.guard) v *= 0.5;
   if (direct && has(1) && range(t, m) >= 0.7 * (reach(t) + extraReach())) v *= 1.1;
   if (h.trigger) {
@@ -36,6 +37,7 @@ function deal(m, v, h, crit = false) {
     }
     if (g.report) {
       g.report.shield += absorb;
+      credit(m, h, 0, absorb);
     }
     if (m.shield === 0) {
       if (h.trigger && has(6)) stunEnemy(m, m.k === 5 ? 0.3 : 1, t);
@@ -62,6 +64,7 @@ function deal(m, v, h, crit = false) {
   }
   if (g.report) {
     g.report.damage += hp;
+    credit(m, h, hp, 0);
     g.report.excess = (g.report.excess || 0) + v - hp;
   }
   m.hp -= hp;

@@ -1,6 +1,6 @@
 # 云渡守关 · 暮色枫林
 
-[线上旧版](https://menghuaqy.github.io/yundu-td/)　·　[兼容模式](https://menghuaqy.github.io/yundu-td/?lite=1)　·　[玩法和操作](guide/PLAY.md)　·　[六派升阶图鉴](guide/ranks.jpg)
+[在线试玩](https://menghuaqy.github.io/yundu-td/)　·　[兼容模式](https://menghuaqy.github.io/yundu-td/?lite=1)　·　[玩法和操作](guide/PLAY.md)　·　[六派升阶图鉴](guide/ranks.jpg)
 
 本地最新版试玩请直接打开 [docs/index.html](docs/index.html)。全部 30 关统一从主道起点出兵，战斗倍速由玩家控制。选中弟子可以指定辅助、首领或密集目标。关后展开战报查看漏敌路径和残余生命。当前经济规则见[银两怎么花](guide/PLAY.md#银两怎么花)。历史对照见[第三阶段初版历史测试](guide/phase-3-results.md)，另有[第二阶段对照](guide/phase-2-results.md)。
 
@@ -12,9 +12,19 @@
 
 ![暮色枫林实战](guide/battle.jpg)
 
+## 1.5.1 无尽守关
+
+无尽现在按结余 5% 计息，每波最多 100 银。提高小怪强度与击杀赏金，详情见[实测](guide/endless-151.md)。
+
+## 1.5.0 第四阶段
+
+关注升阶（R）、重试并关注、弟子贡献战报、众志成城、掌门传功与无尽九次选卷已加入本地版。见[第四阶段实测](guide/phase-4-results.md)和[练习路线](guide/PLAY.md#可复玩路线)。
+
+在根目录运行 `node tools/build.cjs` 和 `npm test`。运行 `node tests/phase4-browser.cjs` 和加上 `nogl` 的同一命令检查四种尺寸。运行 `node tests/phase4-practice.cjs` 在 .cache/reports 生成独立进度的 p4-poison、p4-E9、p4-E12、p4-endless 四份离线 HTML。数值复测命令见报告。
+
 ## 手机与离线试玩
 
-当前阶段只在本地生成。上方网址、二维码和下方远程下载均对应已发布的旧版。点门派再点路边草地布阵，双指缩放，单指拖动。没有 WebGL 2 的设备会切到预渲染兼容模式。进度存在当前浏览器中，更换网址、设备或浏览器不会同步进度。
+打开上方试玩链接或扫描二维码进入游戏。点门派再点路边草地布阵，双指缩放，单指拖动。没有 WebGL 2 的设备会切到预渲染兼容模式。进度存在当前浏览器中，更换网址、设备或浏览器不会同步进度。
 
 <img src="guide/qr.png" alt="GitHub Pages 试玩二维码" width="170">
 
@@ -36,7 +46,7 @@ node tests/balance.cjs --quick
 node tests/balance.cjs --full
 ```
 
-快速测试覆盖机制和战役样例。全量测试对普通、困难各跑不施法和自动施法两组，每组覆盖 729 条固定旧心法路径。另跑 180 个十二人阵型样本和 90 个五人阵型样本，使用真实抽卡。另有 396 局绝学、利息与无尽对照，可单跑 node tests/endgame-balance.cjs。报告在 `.cache/reports/`。用 `node tests/lineups.cjs` 查看旧版多阵容对照。测试脚本只在关间消费，实战可以随时升阶。
+快速测试覆盖机制和战役样例。全量测试对普通、困难各跑不施法和自动施法两组，每组覆盖 729 条固定旧心法路径。另跑 180 个十二人阵型样本和 90 个五人阵型样本，使用真实抽卡。另有 396 局绝学、利息与无尽对照，可单跑 node tests/endgame-balance.cjs。报告在 `.cache/reports/`。用 `node tests/lineups.cjs` 查看旧版多阵容对照。上述旧测试只在关间消费，实战可以随时升阶。
 
 | 目录 | 用途 |
 | --- | --- |

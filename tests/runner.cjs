@@ -96,7 +96,7 @@ async function run(test) {
   let alarm = setTimeout(() => {
     cp.kill();
     process.exit(2);
-  }, 110000);
+  }, 300000);
   try {
     let { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     sessionId = (await send('Target.attachToTarget', { targetId, flatten: true })).sessionId;

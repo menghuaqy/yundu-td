@@ -17,7 +17,7 @@ function render(now) {
   if (!paused) {
     clock += dt;
     simLag += dt * g.speed;
-    while (simLag >= 1 / 60 && !g.dead && !g.draft) {
+    while (simLag >= 1 / 60 && !g.dead && !g.draft && !g.scrollPending) {
       tick(1 / 60);
       simLag -= 1 / 60;
     }

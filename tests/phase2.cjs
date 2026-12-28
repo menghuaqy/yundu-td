@@ -336,7 +336,7 @@ function suite() {
       { offerIds: [1, 1, 1] },
       { offerIds: [0, 3, 6] },
       { seed: 0 },
-      { schemaVersion: 5 },
+      { schemaVersion: schemaVersion + 1 },
       { rerollsLeft: 3 },
     ])
       assert.throws(() => migrateSave(JSON.stringify({ ...JSON.parse(saved), ...bad })));

@@ -201,6 +201,7 @@ require('./runner.cjs')
       for (let lv = 2; lv <= 9; lv++) {
         if (lv === 6) await shot('rank-next');
         const money = (await state())[2];
+        await wait(215);
         await tap('#up');
         if (lv === 6) {
           assert.equal((await state())[7], 'branch');
@@ -315,8 +316,14 @@ require('./runner.cjs')
       console.log(await state());
       assert.equal((await state())[3], 1);
       assert.equal(await ev('qa.data()'), null);
+      assert.match(await ev('document.querySelector("#dialog h1").textContent'), /是否继续闯关/);
+      await shot('continue-' + (mobile ? 'phone' : 'desktop'));
+      await tap('#dialog>button:nth-of-type(2)');
+      assert.match(await ev('document.querySelector("#dialog h1").textContent'), /三十关大捷/);
       await shot('ending');
       await tap('#dialog>button:nth-of-type(2)');
+      await tap('.modeTabs [data-mode="endless"]');
+      await tap('#dialog>.cta');
       assert.deepStrictEqual(await ev('qa.mode()'), ['endless', 0, 10, 500, false, 5]);
       await ev('qa.menu();qa.reset()');
       assert.deepStrictEqual((await state()).slice(0, 4), [0, 18, 400, 0]);

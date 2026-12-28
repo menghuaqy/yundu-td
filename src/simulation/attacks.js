@@ -32,8 +32,9 @@ function attack(t) {
     atk = D * (has(13) && t.count % 4 === 0 ? 1.65 : 1);
   const wind = t.wind;
   t.wind = false;
+  const groupPower = unity();
   const bonus = (m) => {
-    let pct = 0;
+    let pct = groupPower;
     if (k === 0 && has(19) && m.stun > 0) pct += 25;
     if (k === 3 && has(25) && m.hp < m.max * 0.35) pct += 20;
     if (k === 4 && has(27) && m.armor > 0) pct += 12;

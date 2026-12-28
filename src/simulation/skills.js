@@ -1,4 +1,4 @@
-const preparing = () => !g.dead && !g.draft && !g.pending && !g.running;
+const preparing = () => !g.dead && !g.scrollPending && !g.draft && !g.pending && !g.running;
 const techniquesActive = {
   star: ['落星诀', '劫', 35, 10, '轰击敌群并眩晕，空放也计冷却'],
   anchor: ['千斤坠', '定', 45, 8, '定身 1.6 秒，首领 0.55 秒，可打断长老。空放也计冷却'],
@@ -19,7 +19,8 @@ function equip(ids) {
   return true;
 }
 const cooldownRemaining = (id) => g.cooldowns[id];
-const canCast = (id) => g.running && !g.dead && !g.draft && g.skills.includes(id) && !cooldownRemaining(id);
+const canCast = (id) =>
+  g.running && !g.dead && !g.scrollPending && !g.draft && g.skills.includes(id) && !cooldownRemaining(id);
 const skillRadius = (id) => (id === 'star' ? spellRadius() : techniquesActive[id][3]);
 function castSkill(id, p, t) {
   if (
@@ -58,6 +59,7 @@ function haste(t) {
   return 1 + ((g.drum && range(g.drum, t) <= 10 ? 0.35 : 0) + (t.swift > frame() ? 0.2 : 0));
 }
 function combatTimers(dt) {
-  for (const id of g.skills) g.cooldowns[id] = Math.max(0, g.cooldowns[id] - dt);
+  for (const id of g.skills)
+    g.cooldowns[id] = Math.max(0, g.cooldowns[id] - dt * (endless() ? 1 + 0.06 * scrollLevel('send') : 1));
   if (g.drum?.end <= frame()) g.drum = null;
 }

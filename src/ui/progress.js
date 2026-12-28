@@ -1,5 +1,6 @@
 const memory = new Map();
 function modeTabs() {
+  if (activeMode === 'campaign' && !hasEndlessEntry()) return;
   const nav = document.createElement('div');
   nav.className = 'modeTabs';
   for (const [id, name] of Object.entries({
@@ -53,6 +54,9 @@ function discard() {
 function resetBoard(state) {
   arts.length = 0;
   g = state;
+  watchId = null;
+  rankLock = 0;
+  notified.clear();
   featured = null;
   showUntil = 0;
   rememberBattle();
@@ -70,7 +74,8 @@ function resetBoard(state) {
   lastStage = -1;
   resume();
   $('toast').hidden = true;
-  if (g.draft) draft();
+  if (g.scrollPending) scrollDialog();
+  else if (g.draft) draft();
   else if (g.pending) migratePaths();
 }
 function restart() {
@@ -83,9 +88,13 @@ function restart() {
 function restore() {
   if (!checkpoint) return;
   const state = migrateSave(checkpoint, activeMode);
+  const migrated = JSON.parse(checkpoint).schemaVersion === 4 && state.scrollChoices.length;
+  const id = g.dead < 0 ? watchId : null;
   resetBoard(state);
+  watchTower(g.towers.find((t) => t.id === id));
   if (!state.pending) storeGame();
-  if (!state.draft && !state.pending)
+  if (migrated) msg('旧无尽进度已补齐 ' + migrated + ' 卷，原银两不变。');
+  else if (!state.draft && !state.pending && !state.scrollPending)
     msg(state.retrain ? '旧阵已恢复 · 开战前可免费迁移、全额撤回' : '已恢复布阵，准备好后手动迎战');
 }
 function offerContinue() {

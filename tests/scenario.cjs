@@ -2,7 +2,7 @@ const order = require('./formation.json');
 const bootstrap = `
 const order=${JSON.stringify(order)};
 ${require('./strategy.cjs').toString()}
-window.qa={
+window.qa={scroll:id=>chooseScroll(id,g.endlessWave),
  localWin:()=>{qa.team();g.w=29;g.boons=[0,3,6,9,12,15];start();g.spawned=waves[29][3];tick(1/60)},
  menu:()=>switchMenu('campaign'),
  mode:()=>[g.mode,g.endlessWave,g.hp,g.gold,g.running,g.towers.length],

@@ -211,6 +211,14 @@ map.onpointerdown = (e) => {
   bounds();
 };
 window.onkeydown = (e) => {
+  if (
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey ||
+    e.target?.matches?.('input,textarea,select,[contenteditable]')
+  )
+    return;
   if (!paused && e.code === 'Escape' && (spell || moving || pick >= 0)) {
     clearChoice();
     hud();
@@ -245,7 +253,10 @@ window.onkeydown = (e) => {
   if (e.code === 'KeyQ') toggleSpell();
   if (e.code === 'KeyF') $('speed').click();
   if (e.code === 'KeyM') $('sound').click();
-  if (e.code === 'KeyU' && selection && !moving) $('up').click();
+  if (e.code === 'KeyU' || e.code === 'KeyR') {
+    const t = e.code === 'KeyU' ? selection : watched();
+    rankRequest(t, t?.lv, e);
+  }
   if (e.code === 'F3') {
     showFPS = !showFPS;
     e.preventDefault();

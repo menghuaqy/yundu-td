@@ -53,6 +53,7 @@ function canRespec(t) {
     !g.running &&
     !g.draft &&
     !g.dead &&
+    !g.scrollPending &&
     !g.pending &&
     t.lastRespecWave !== progressId()
   );

@@ -55,7 +55,7 @@ function boonList() {
 }
 function pause() {
   if (practice) return;
-  if (g.dead || g.draft) return;
+  if (g.dead || g.draft || g.scrollPending) return;
   if (paused) {
     if (modalKind === 'pause' || modalKind === 'journey') resume();
     return;
@@ -68,7 +68,7 @@ function showPause() {
   if (!g.running && g.w > 0) storeGame();
   const help = compact
     ? '选门派，再点草地布阵。点弟子升阶、迁移或撤回。<br>单指平移，双指缩放，点取景框回全景。'
-    : '数字 1–6 选门派，点击布阵，右键取消。U 升阶，Q / W 施放所选绝学。<br>滚轮缩放，右键拖动，' +
+    : '数字 1–6 选门派，点击布阵，右键取消。U 升阶，R 升关注弟子，Q / W 施放所选绝学。<br>滚轮缩放，右键拖动，' +
       (flat ? '' : '中键旋转，') +
       'Home 全景，空格迎战，F 倍速。';
   modal(
@@ -76,7 +76,9 @@ function showPause() {
     help +
       '<br>点弟子可选六种目标。所有敌人从主道出发。<br>关末点「战报」查看漏敌，按需调整索敌或迁移弟子。<br>击杀即时得银，漏敌无赏，' +
       (endless()
-        ? '守住每波另得 150 银。'
+        ? '小怪每只 ' +
+          endlessBounty(endlessNumber()) +
+          ' 银，首领 75 银。守波 +150 银后结息 5%，每波最多 100 银。'
         : '关后结余的 ' +
           interestPercent +
           '% 计息，向下取整，最多 ' +
@@ -84,11 +86,13 @@ function showPause() {
           ' 银。<br>本局累计利息 ' +
           g.totalInterest +
           ' 银。') +
-      '<br>六阶、九阶弟子让低阶同门增伤 20%、35%，只取最高。<br>普通敌人扣 1 耐久，首领扣 6，最终盟主闯关即败。<br>' +
+      '<br>最早入阵的九阶为掌门，传功一至五阶 35%、六至八阶 25%、其他宗师 10%。无掌门时六阶以上传低阶 20%。<br>普通敌人扣 1 耐久，首领扣 6，最终盟主闯关即败。<br>' +
       (persistent && !protectSave
         ? '每关开战前自动保存，重新打开可恢复布阵。'
         : '本次仅在内存中续关，关闭页面会丢失进度。') +
-      boonList(),
+      boonList() +
+      unityText() +
+      scrollSummary(),
     [
       ['继续守关', resume, 'cta'],
       ['关卡图谱', journey],
@@ -137,12 +141,9 @@ function announceIncome() {
   const toast = $('toast');
   toast.classList.add('receipt');
   toast.innerHTML =
-    '第 ' +
-    g.w +
-    ' 关守住了　·　击杀 +' +
-    g.waveSilver +
-    ' 银' +
-    (g.w === 5 ? '　解锁五、六阶' : '') +
+    (endless()
+      ? endlessIncome()
+      : '第 ' + g.w + ' 关守住了　·　击杀 +' + g.waveSilver + ' 银' + (g.w === 5 ? '　解锁五、六阶' : '')) +
     '<br>' +
     interestLine(g.closingGold, g.lastInterest);
   toastTime = 4;
@@ -276,7 +277,7 @@ function journey() {
   const book = document.createElement('details');
   book.className = 'manualBook';
   book.innerHTML =
-    '<summary>六派武学 · 十二支与三十六心法</summary>' +
+    '<summary>六派武学 · 十二支与三十六心法</summary>常击不含持续毒、追击和条件暴击。掌门传功 35/25/10%（一至五阶/六至八阶/其他宗师）' +
     pathsBySchool
       .map((pair, k) =>
         Object.values(pair)
@@ -286,6 +287,8 @@ function journey() {
               schools[k][0] +
               ' · ' +
               list[0].name +
+              ' ' +
+              roleNote(list[0].name) +
               '</strong><br>' +
               list.map((v, i) => [6, 8, 9][i] + ' 阶　' + v.note).join('<br>') +
               '</p>'
@@ -311,13 +314,17 @@ function campaignEvent(event, u, v) {
       storeGame();
       break;
     case 'clear':
+      if (endless()) recordProgress();
       rememberBattle();
       storeGame();
       if (spell || moving) clearChoice();
       if (selection) inspect(selection);
       if (endless()) {
-        recordProgress();
-        msg('守住无尽 ' + g.endlessWave + ' 波 · 含守关奖共 ' + g.waveSilver + ' 银');
+        if (g.scrollPending) {
+          scrollDialog();
+          break;
+        }
+        announceIncome();
         break;
       }
       if (!g.draft) announceIncome();
@@ -326,6 +333,8 @@ function campaignEvent(event, u, v) {
       sound('handleCoins1', 0.4);
       break;
     case 'wave':
+      if (!endless() && g.w > 10 && g.towers.length >= 8) g.guided = true;
+      trackRank(watched());
       $('debrief').open = false;
       sound('impactBell_heavy_000', 0.43);
       $('toast').hidden = true;
@@ -368,6 +377,7 @@ function campaignEvent(event, u, v) {
       rememberBattle();
       if (endless()) {
         endlessResult();
+        appendResults();
         break;
       }
       let saved = true;
@@ -383,47 +393,62 @@ function campaignEvent(event, u, v) {
       let summary = win
         ? '黑旗已退，云渡关守住了。'
         : (u?.name || types[u?.k]) + '闯关　·　' + waves[g.w - 1][1];
+      const showResults = () => {
+        modal(
+          win ? '三十关大捷' : '关门失守',
+          summary +
+            (win ? resultSeals(saved) : '') +
+            (win ? '' : '<br><b class="decision">换阵建议</b>　' + advice(g.report)) +
+            '<br>' +
+            reportText(g.report) +
+            '<br>' +
+            rule().label +
+            ' · 第 ' +
+            g.w +
+            ' 关　·　歼敌 ' +
+            g.kills +
+            '　·　耐久 ' +
+            g.hp +
+            '　·　用时 ' +
+            fmt(g.clock) +
+            (champion
+              ? '<br>本局主力　' +
+                schools[champion.k][0] +
+                ' · ' +
+                pathName(champion) +
+                '　累计有效输出 ' +
+                Math.floor(champion.total)
+              : '') +
+            boonList() +
+            '<br>累计利息 ' +
+            g.totalInterest +
+            ' 银　·　余银 ' +
+            g.gold,
+          win
+            ? [
+                ['再来一局', restart, 'cta'],
+                ['主菜单', () => switchMenu('campaign')],
+              ]
+            : [
+                ['重试第 ' + g.w + ' 关', restore, 'cta'],
+                ...retryRank(),
+                ['从头开始', restart],
+                ['主菜单', () => switchMenu('campaign')],
+              ]
+        );
+        appendResults();
+      };
+      if (!win || g.mode !== 'campaign') return showResults();
       modal(
-        win ? '三十关大捷' : '关门失守',
-        summary +
-          (win ? resultSeals(saved) : '') +
-          (win ? '' : '<br><b class="decision">换阵建议</b>　' + advice(g.report)) +
-          '<br>' +
-          reportText(g.report) +
-          '<br>' +
-          rule().label +
-          ' · 第 ' +
-          g.w +
-          ' 关　·　歼敌 ' +
-          g.kills +
-          '　·　耐久 ' +
-          g.hp +
-          '　·　用时 ' +
-          fmt(g.clock) +
-          (champion
-            ? '<br>本局主力　' +
-              schools[champion.k][0] +
-              ' · ' +
-              pathName(champion) +
-              '　累计有效输出 ' +
-              Math.floor(champion.total)
-            : '') +
-          boonList() +
-          '<br>累计利息 ' +
-          g.totalInterest +
-          ' 银　·　余银 ' +
-          g.gold,
-        win
-          ? [
-              ['再来一局', restart, 'cta'],
-              ...(g.mode === 'campaign' ? [['继续无尽', newEndless]] : []),
-              ['主菜单', () => switchMenu('campaign')],
-            ]
-          : [
-              ['重试第 ' + g.w + ' 关', restore, 'cta'],
-              ['从头开始', restart],
-              ['主菜单', () => switchMenu('campaign')],
-            ]
+        '是否继续闯关？',
+        '第 30 波已守住 · 三十关大捷<br>带着本局 ' +
+          g.towers.length +
+          ' 名弟子、心法和绝学，挑战无尽守关 50 波。<br>初始耐久 10 · 银两 500 · 绝学冷却重置<br>' +
+          (saved ? '胜阵已保存，稍后也可从主菜单继续。' : '胜阵可在本页使用，请勿刷新。'),
+        [
+          ['继续闯关', newEndless, 'cta'],
+          ['结束本局，查看战报', showResults],
+        ]
       );
     }
   }

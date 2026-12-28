@@ -77,11 +77,14 @@ function rankPanel(t) {
   const current = Math.floor(lv / 3) - 1;
   const milestone = lv >= 6 && lv < 8 ? 8 : (current + 2) * 3,
     bonus = teachingBonus(milestone);
-  const preview = bonus && milestone !== 8 ? '，低阶同门增伤 ' + bonus + '%' : '';
+  const preview =
+    bonus && milestone !== 8 ? (milestone === 9 ? '，掌门传功 35/25/10%' : '，无掌门时低阶同门 +20%') : '';
   const mentor = teaching(t);
-  const notes = [];
+  const notes = ['常击不含持续毒、追击和条件暴击'];
+  if (next && mentor !== teaching(next)) notes.push('传功 ' + mentor + '% → ' + teaching(next) + '%');
   if (mentor) notes.push('受同门传功 +' + mentor + '%');
-  if (lv >= 6) notes.push('低阶同门增伤 ' + teachingBonus(lv) + '%');
+  if (lv >= 6)
+    notes.push(lv === 9 ? (mentor ? '同门宗师' : '掌门 · 传功 35/25/10%') : '无掌门时低阶同门 +20%');
   return (
     '<div class="rankBar">' +
     Array.from({ length: topRank }, (_, i) => '<i class="' + (lv > i ? 'lit' : '') + '"></i>').join('') +
@@ -118,7 +121,7 @@ function rankPanel(t) {
         preview +
         '</div>'
       : '') +
-    '<div class="sub" id="sum"></div><div id="funds"></div>'
+    '<div class="sub" id="sum"></div><div id="funds"></div><small id="unityInfo"></small>'
   );
 }
 function inspect(t) {
@@ -159,12 +162,18 @@ function inspect(t) {
     btn.onclick = () => choosePath(t, 'respec');
     $('move').parentElement.append(btn);
   }
-  $('up').onclick = (event) => {
-    if (event.detail > 1 && t.lv === 6) return;
-    if (t.lv === 5) return choosePath(t);
-    if (upgrade(t)) inspect(t);
-    else msg(t.lv >= maxLevel() ? levelText(t) : '银两不足');
-  };
+  const expected = t.lv;
+  $('up').onclick = (e) => rankRequest(t, expected, e);
+  if (t.lv < 9) {
+    const b = document.createElement('button');
+    b.id = 'track';
+    b.textContent = watchId === t.id ? '取消关注' : '关注升阶';
+    b.onclick = () => {
+      watchTower(watchId === t.id ? null : t);
+      inspect(t);
+    };
+    $('up').parentNode.after(b);
+  }
   $('target').onclick = $('aimClose').onclick = () => showAim(t);
   for (const b of $('aimPanel').querySelectorAll('[data-aim]'))
     b.onclick = () => {
@@ -255,13 +264,14 @@ schools.forEach((s, k) => {
   el.onpointerleave = () => ($('tips').hidden = true);
 });
 function hud() {
+  watchHUD();
   let ix = waveIndex(),
     wave = endless() ? getWavePlan().wave : waves[ix];
   updateCampaign(ix);
   tacticalInfo(ix);
   set('hp', g.hp + ' / ' + rule().life);
   set('money', g.gold);
-  set('income', endless() ? '本波 +' + g.waveSilver : '预计利息 +' + interestFor(g.gold));
+  set('income', '预计利息 +' + interestFor(g.gold + (endless() ? endlessReward : 0)));
   $('wave').nextElementSibling.hidden = endless();
   set('wave', endless() ? endlessNumber() + ' / 50' : compact ? g.w + ' / ' + waves.length : g.w);
   set('kills', g.kills);
@@ -311,6 +321,7 @@ function hud() {
         (locked && cost ? ' · 升阶需 ' + cost + ' 银' : '') +
         (lack > 0 ? ' · 还差 ' + lack + ' 银' : '')
     );
+    set('unityInfo', unityText().replace('<br>', ''));
     $('up').disabled = locked || lack > 0;
   }
   let str = moving
@@ -367,4 +378,17 @@ function resume() {
   $('overlay').hidden = true;
   simLag = 0;
   hud();
+}
+
+function unityText() {
+  if (endless()) return '';
+  const n = unityCount();
+  return (
+    '<br>众志成城 · 三阶以上 ' +
+    n +
+    ' 人 · 仅直击 +' +
+    unity(n) +
+    '%' +
+    (n < 13 ? ' · 下档还需 ' + ((n < 11 ? 11 : 13) - n) + ' 人' : ' · 满档')
+  );
 }

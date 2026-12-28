@@ -2142,6 +2142,128 @@ body:has(#leaders:not([hidden]), #eliteTip:not([hidden])) #toast {
 #dialog .modeTabs button[aria-pressed='true'] {
   background: linear-gradient(140deg, #a74d2b, #703327);
 }
+
+#more {
+  display: none;
+}
+#map {
+  bottom: 154px;
+}
+#watch {
+  position: absolute;
+  bottom: 161px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 1;
+}
+#watch.ready {
+  border: 2px solid #ffd27b;
+}
+#watch button,
+#track,
+#scout button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+#track {
+  width: 100%;
+  margin-top: 4px;
+}
+#scout {
+  color: #ffdc92;
+  pointer-events: auto;
+  padding: 5px;
+  font-size: 13px;
+}
+#debrief[open] {
+  max-height: 52dvh;
+  overflow: auto;
+  max-width: 94vw;
+}
+.mobile #watch {
+  bottom: calc(var(--bar) + var(--gap) + 47px);
+}
+.mobile #watch button {
+  font-size: 12px;
+}
+.mobile #more,
+.mobile #auto {
+  display: block;
+}
+.mobile .controls:not(.expanded) :is(#sound, #follow, #home, #full, #mode) {
+  display: none;
+}
+.mobile .controls.expanded {
+  flex-wrap: wrap;
+  max-width: 94vw;
+  z-index: 3;
+}
+.mobile .controls.expanded button {
+  display: block;
+}
+body:has(#leaders:not([hidden])) #toast {
+  top: 42%;
+  pointer-events: none;
+}
+.training #watch {
+  display: none;
+}
+
+.ranks4 button {
+  font-size: 12px;
+  padding: 6px;
+}
+.ranks4 [data-unit] {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.ranks4 button:disabled {
+  opacity: 0.85;
+}
+#dialog button.scrollCard {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  margin: 8px 0;
+  padding: 12px;
+  line-height: 1.55;
+  color: #d9e6db;
+}
+#dialog .scrollCard b {
+  color: #ffda92;
+}
+#dialog:has(.scrollCard) h1 {
+  font-size: clamp(17px, 4vw, 28px);
+}
+#dialog .ranks4 button {
+  margin: 3px;
+  padding: 6px;
+  font-size: 13px;
+}
+#dialog summary {
+  cursor: pointer;
+  color: #fed68e;
+  margin: 12px;
+}
+#unityInfo {
+  color: #a2d9cd;
+}
+.mobile .controls.expanded {
+  position: relative;
+  background: #142329;
+}
+#watch button {
+  touch-action: manipulation;
+}
+#intelBar:has(#scout:not([hidden])) {
+  z-index: 1;
+}
+.vertical:has(#details:not([hidden])) #scout {
+  display: none;
+}
 </style>
 <section id="boot"><strong>云渡守关 · 暮色枫林</strong><p id="bootNote">正在加载战场…</p>
 <noscript>请在支持 JavaScript 的浏览器中打开。</noscript>
@@ -2162,11 +2284,11 @@ body:has(#leaders:not([hidden]), #eliteTip:not([hidden])) #toast {
 <button id="speed" title="倍速 F">1×</button><button id="auto">自动开</button><button id="sound" title="音乐与音效 M，暂停可调音量">声音开</button>
 <button id="follow" aria-label="战斗跟拍">跟拍</button><button id="home" title="全景 Home"><svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6M8 12h8m-4-4v8"/></svg></button>
 <button id="full" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M3 3l6 6m6 6 6 6"/></svg></button>
-<button id="pause" title="暂停 / 操作说明 Esc">Ⅱ</button>
+<button id="more">•••</button><button id="pause" title="暂停 / 操作说明 Esc">Ⅱ</button>
 </div></div>
 <section id="mission" class="glass"><button id="brief" title="查看关卡与心法"><span id="chapter"></span><span id="trail"></span></button><span id="stage"></span><strong id="next"></strong><p id="desc"></p><div id="progress"><i></i></div><button id="start" class="cta">开始守关</button></section>
 <canvas id="map" width="420" height="234" class="glass"></canvas><button id="cancel" hidden>取消</button>
-<aside id="intelBar"><div id="eliteTip" class="glass" hidden></div><div id="leaders" class="glass" hidden></div></aside>
+<div id="watch" class="glass" hidden><button id="who"></button><button id="raise"></button><button id="unwatch">×</button></div><aside id="intelBar"><div id="scout" hidden class="glass"></div><div id="eliteTip" class="glass" hidden></div><div id="leaders" class="glass" hidden></div></aside>
 <details id="debrief" class="glass" hidden><summary></summary><div id="recap"></div></details>
 <section id="details" class="glass" hidden></section><div id="hint"></div><div id="toast" role="status" hidden></div><div id="tips" hidden class="glass"></div>
 <div id="toolbar" class="glass"><button id="spell"><kbd>Q</kbd><b>劫</b><span>落星诀</span><small>范围轰击</small></button><button id="second"><kbd>W</kbd><b>定</b><span>千斤坠</span><small></small></button></div>
@@ -2500,6 +2622,7 @@ function canRespec(t) {
     !g.running &&
     !g.draft &&
     !g.dead &&
+    !g.scrollPending &&
     !g.pending &&
     t.lastRespecWave !== progressId()
   );
@@ -2703,15 +2826,28 @@ function maxLevel() {
   return lv;
 }
 function bounty(k, w = Math.max(g.w, 1)) {
-  if (endless()) return k === 5 ? 50 : 5;
+  if (endless()) return k === 5 ? 75 : endlessBounty(endlessNumber());
   return (k === 5 ? 70 + 3 * w : bountyBase[k] + Math.floor((w - 1) / 3)) + (has(10) ? 1 : 0);
 }
-// Only a higher-ranked master can teach another disciple. Multiple masters do not stack.
+// A single ninth-rank leader takes precedence. Preview the replacement under its original ID.
 const teachingBonus = (lv) => (lv >= 9 ? 35 : lv >= 6 ? 20 : 0);
 function teaching(t) {
+  let head;
+  for (const a of g.towers) {
+    const u = a.id === t.id ? t : a;
+    if (u.k === t.k && u.lv === 9 && (!head || u.id < head.id)) head = u;
+  }
+  if (head && t.id != null) return head.id === t.id ? 0 : t.lv === 9 ? 10 : t.lv >= 6 ? 25 : 35;
   let lead = 0;
-  for (const ally of g.towers) if (ally.k === t.k && ally.lv > t.lv) lead = Math.max(lead, ally.lv);
+  for (const ally of g.towers)
+    if (ally.id !== t.id && ally.k === t.k && ally.lv > t.lv) lead = Math.max(lead, ally.lv);
   return teachingBonus(lead);
+}
+function unityCount() {
+  return g.towers.reduce((n, t) => n + Number(t.lv >= 3), 0);
+}
+function unity(n = unityCount()) {
+  return endless() ? 0 : n >= 13 ? 12 : n >= 11 ? 8 : 0;
 }
 const extraReach = () => (has(1) ? 1.8 : 0) + (has(14) ? 2 : 0);
 const damage = (t) =>
@@ -2724,12 +2860,12 @@ const damage = (t) =>
 const price = (k, l = 0) => Math.round(schools[k][2] * costs[l]),
   reach = (t) => schools[t.k][3] + (t.lv - 1) * 0.65;
 const rule = () => (endless() ? endlessRules[g.difficulty] : difficulties[g.difficulty] || difficulties[1]);
-// Only called on the transition from a running campaign wave to a successful clear.
+// Only called on the transition from a running wave to a successful clear.
 const interestPercent = 5,
   interestCap = 100;
 const interestFor = (gold) => Math.min(interestCap, Math.floor((gold * interestPercent) / 100));
 function settleInterest() {
-  if (g.mode !== 'campaign') return;
+  if (g.lastInterest !== null || (g.mode !== 'campaign' && !endless())) return;
   g.closingGold = g.gold;
   g.lastInterest = interestFor(g.gold);
   g.totalInterest += g.lastInterest;
@@ -2740,6 +2876,8 @@ function fresh(difficulty = 1, seed = 1) {
   const d = difficulties[difficulty];
   return {
     seed,
+    scrollChoices: [],
+    scrollPending: null,
     pending: false,
     offerIds: [],
     rerollsLeft: 2,
@@ -2793,7 +2931,8 @@ function blocked(p, skip) {
 const moveCost = () => (g.w && !g.retrain ? 20 : 0);
 const refund = (t) => Math.floor(t.spent * (g.w && !g.retrain ? 0.8 : 1));
 function build(k, p) {
-  if (g.pending || g.draft || g.dead || k < 0 || k >= 6 || g.gold < price(k) || blocked(p)) return null;
+  if (g.scrollPending || g.pending || g.draft || g.dead || k < 0 || k >= 6 || g.gold < price(k) || blocked(p))
+    return null;
   let t = {
     k,
     x: p.x,
@@ -2814,12 +2953,14 @@ function build(k, p) {
   };
   g.gold -= t.spent;
   g.towers.push(t);
+  if (g.running) credit({ k: -1 }, sourceHit(t), 0, 0);
   g.peakTowers = Math.max(g.peakTowers, g.towers.length);
   emit('build', t);
   return t;
 }
 function upgrade(t, branch) {
-  if (g.dead || g.pending || g.draft || (t?.lv === 5 && !validBranch(branch))) return false;
+  if (g.dead || g.scrollPending || g.pending || g.draft || (t?.lv === 5 && !validBranch(branch)))
+    return false;
   if (!t || !g.towers.includes(t) || t.lv >= maxLevel() || g.gold < price(t.k, t.lv)) return false;
   let v = price(t.k, t.lv);
   g.gold -= v;
@@ -2833,10 +2974,11 @@ function upgrade(t, branch) {
   return true;
 }
 function sell(t) {
-  if (!g.pending && !g.draft && !g.dead && g.towers.includes(t)) {
+  if (!g.scrollPending && !g.pending && !g.draft && !g.dead && g.towers.includes(t)) {
     clearSource(t);
     g.gold += refund(t);
     g.towers.splice(g.towers.indexOf(t), 1);
+    checkRanks();
     emit('sell', t);
   }
 }
@@ -2846,6 +2988,7 @@ function moveTower(t, p, free = false) {
   if (
     !t ||
     !g.towers.includes(t) ||
+    g.scrollPending ||
     g.pending ||
     g.draft ||
     g.dead ||
@@ -2863,7 +3006,7 @@ function moveTower(t, p, free = false) {
 }
 ;
 // simulation/skills
-const preparing = () => !g.dead && !g.draft && !g.pending && !g.running;
+const preparing = () => !g.dead && !g.scrollPending && !g.draft && !g.pending && !g.running;
 const techniquesActive = {
   star: ['落星诀', '劫', 35, 10, '轰击敌群并眩晕，空放也计冷却'],
   anchor: ['千斤坠', '定', 45, 8, '定身 1.6 秒，首领 0.55 秒，可打断长老。空放也计冷却'],
@@ -2884,7 +3027,8 @@ function equip(ids) {
   return true;
 }
 const cooldownRemaining = (id) => g.cooldowns[id];
-const canCast = (id) => g.running && !g.dead && !g.draft && g.skills.includes(id) && !cooldownRemaining(id);
+const canCast = (id) =>
+  g.running && !g.dead && !g.scrollPending && !g.draft && g.skills.includes(id) && !cooldownRemaining(id);
 const skillRadius = (id) => (id === 'star' ? spellRadius() : techniquesActive[id][3]);
 function castSkill(id, p, t) {
   if (
@@ -2923,7 +3067,8 @@ function haste(t) {
   return 1 + ((g.drum && range(g.drum, t) <= 10 ? 0.35 : 0) + (t.swift > frame() ? 0.2 : 0));
 }
 function combatTimers(dt) {
-  for (const id of g.skills) g.cooldowns[id] = Math.max(0, g.cooldowns[id] - dt);
+  for (const id of g.skills)
+    g.cooldowns[id] = Math.max(0, g.cooldowns[id] - dt * (endless() ? 1 + 0.06 * scrollLevel('send') : 1));
   if (g.drum?.end <= frame()) g.drum = null;
 }
 ;
@@ -3166,6 +3311,12 @@ function planFor(w, mode = g.difficulty) {
 ;
 // simulation/endless
 const endlessLimit = 50;
+const endlessReward = 150;
+const endlessTier = (n) => Math.floor((n - 1) / 10);
+const endlessBounty = (n) => 8 + endlessTier(n);
+function endlessPressure(n) {
+  return n % 5 === 0 ? 1.1 : 1.25 + 0.02 * endlessTier(n);
+}
 const endlessRules = difficulties.map((x) => ({ ...x, life: 10 }));
 const endless = () => g.mode === 'endless';
 const endlessNumber = () => Math.min(endlessLimit, g.endlessWave + 1);
@@ -3176,7 +3327,7 @@ function getWaveSpec(n) {
   const x = n - 1;
   const template = templateFor(n),
     wave = waves[template - 1].slice();
-  wave[2] = 5975 * (1 + 0.065 * x + 0.002 * x * x);
+  wave[2] = 5975 * (1 + 0.055 * x + 0.0012 * x * x);
   wave[4] *= Math.max(0.75, 1 - 0.005 * x);
   return { template, wave, speed: Math.min(1.2, 1 + 0.004 * x) };
 }
@@ -3257,6 +3408,35 @@ function bestRun(previous, state) {
     return next;
   return previous;
 }
+
+const scrollNames = { flag: '斩旗', mob: '荡阵', send: '调兵' };
+function scrollLevel(id) {
+  return g.scrollChoices.filter((s) => s === id).length;
+}
+function scrollFactor(m) {
+  return 1 + 0.12 * scrollLevel(m.k === 5 ? 'flag' : 'mob');
+}
+function chooseScroll(id, n) {
+  if (
+    !endless() ||
+    g.running ||
+    g.dead ||
+    !n ||
+    g.scrollPending !== n ||
+    n !== g.endlessWave ||
+    n % 5 ||
+    n > 45 ||
+    g.scrollChoices.length !== n / 5 - 1 ||
+    !Object.keys(scrollNames).includes(id)
+  )
+    return false;
+  g.scrollChoices.push(id);
+  if (id === 'send') g.gold += 300;
+  g.scrollPending = null;
+  // Reloaded checkpoints intentionally clear their countdown. Resume it after the choice.
+  if (g.waiting < 0 && g.auto) g.waiting = rule().wait - 2;
+  return true;
+}
 ;
 // simulation/target
 const aimNames = ['默认', '最强', '残血', '首领优先', '辅助优先', '最密集'];
@@ -3326,6 +3506,9 @@ function beginReport() {
   g.report = {
     wave: endless() ? endlessNumber() : g.w,
     styles: {},
+    people: {},
+    opportunities: {},
+    bossRoad: [],
     leaks: [],
     loss: 0,
     damage: 0,
@@ -3362,7 +3545,10 @@ function noteEnemy(m, leak = false) {
   } else {
     group.kills++;
     r.kills++;
-    if (m.k === 5) r.bossKills++;
+    if (m.k === 5) {
+      r.bossKills++;
+      r.bossRoad.push([m.name, m.d / lengthRoad]);
+    }
   }
 }
 function stunEnemy(m, duration, t) {
@@ -3370,6 +3556,52 @@ function stunEnemy(m, duration, t) {
     m.stun = duration;
     m.stunBy = t?.id;
   }
+}
+
+function trackRank(t) {
+  if (!g.running || !g.report || !t || t.lv >= 9) return;
+  g.report.opportunities[t.id + '-' + t.lv] ??= { id: t.id, k: t.k, lv: t.lv };
+  checkRanks();
+}
+function checkRanks() {
+  if (!g.running || !g.report) return;
+  for (const a of Object.values(g.report.opportunities)) {
+    if (
+      a.at == null &&
+      a.lv < maxLevel() &&
+      g.gold >= price(a.k, a.lv) &&
+      g.towers.some((t) => t.id === a.id && t.lv === a.lv)
+    )
+      a.at = g.elapsed;
+  }
+}
+function missedRank(r) {
+  return Object.values(r.opportunities)
+    .filter((a) => a.at != null && g.towers.some((t) => t.id === a.id && t.lv === a.lv))
+    .sort((a, b) => b.lv - a.lv || a.at - b.at)[0];
+}
+
+function credit(m, h, hp, shield, control = 0) {
+  if (!g.report) return;
+  const row = (g.report.people[h.id] ??= {
+    id: h.id,
+    k: h.t?.k,
+    hp: 0,
+    shield: 0,
+    total: 0,
+    boss: 0,
+    trash: 0,
+    poison: 0,
+    field: 0,
+    control: 0,
+  });
+  row.hp += hp;
+  row.shield += shield;
+  row.control += control;
+  const value = hp + shield;
+  row.total += value;
+  row[m.k === 5 ? 'boss' : 'trash'] += value;
+  if (['field', 'poison'].includes(h.kind)) row[h.kind] += value;
 }
 ;
 // simulation/status
@@ -3446,6 +3678,7 @@ function stopMovement(m, dt) {
   if (m.stun < 1e-7) m.stun = 0;
   if (g.report) {
     g.report.stun += dt;
+    credit(m, { id: m.stunBy || 0, t: g.towers.find((t) => t.id === m.stunBy) }, 0, 0, dt);
     if (m.stunBy) {
       const t = g.towers.find((a) => a.id === m.stunBy);
       if (t) g.participated |= 1 << t.k;
@@ -3594,6 +3827,7 @@ function deal(m, v, h, crit = false) {
     s = direct ? martial(t) : null;
   if (g.report && t?.branch) g.report.styles[pathName(t)] = t.lv;
   if (m.eliteId) eliteHit(m);
+  if (t && endless()) v *= scrollFactor(m);
   if (m.guard) v *= 0.5;
   if (direct && has(1) && range(t, m) >= 0.7 * (reach(t) + extraReach())) v *= 1.1;
   if (h.trigger) {
@@ -3617,6 +3851,7 @@ function deal(m, v, h, crit = false) {
     }
     if (g.report) {
       g.report.shield += absorb;
+      credit(m, h, 0, absorb);
     }
     if (m.shield === 0) {
       if (h.trigger && has(6)) stunEnemy(m, m.k === 5 ? 0.3 : 1, t);
@@ -3643,6 +3878,7 @@ function deal(m, v, h, crit = false) {
   }
   if (g.report) {
     g.report.damage += hp;
+    credit(m, h, hp, 0);
     g.report.excess = (g.report.excess || 0) + v - hp;
   }
   m.hp -= hp;
@@ -3707,8 +3943,9 @@ function attack(t) {
     atk = D * (has(13) && t.count % 4 === 0 ? 1.65 : 1);
   const wind = t.wind;
   t.wind = false;
+  const groupPower = unity();
   const bonus = (m) => {
-    let pct = 0;
+    let pct = groupPower;
     if (k === 0 && has(19) && m.stun > 0) pct += 25;
     if (k === 3 && has(25) && m.hp < m.max * 0.35) pct += 20;
     if (k === 4 && has(27) && m.armor > 0) pct += 12;
@@ -3853,6 +4090,7 @@ function wavePressure(w) {
 }
 function start() {
   if (
+    g.scrollPending ||
     g.pending ||
     g.running ||
     g.draft ||
@@ -3872,6 +4110,8 @@ function start() {
   g.waiting = -1;
   g.elapsed = 0;
   beginReport();
+  for (const t of g.towers) credit({ k: -1 }, sourceHit(t), 0, 0);
+  for (const t of g.towers) if ([5, 8].includes(t.lv)) trackRank(t);
   g.lastInterest = g.closingGold = null;
   emit('wave');
 }
@@ -3881,7 +4121,7 @@ function spawn() {
   let hp =
     (k === 5 ? rule().boss : rule().hp) *
     base *
-    (endless() ? 1 : wavePressure(g.w)) *
+    (endless() ? (k === 5 ? 1 : endlessPressure(endlessNumber())) : wavePressure(g.w)) *
     (endless() ? 2.05 : (1 + g.w * 0.035) * (1 + Math.max(g.w - 10, 0) * (k === 5 ? 0.035 : 0.022))) *
     [
       1,
@@ -3951,7 +4191,7 @@ function phase(m) {
   }
 }
 function tick(dt) {
-  if (g.pending || g.dead || g.draft) return;
+  if (g.scrollPending || g.pending || g.dead || g.draft) return;
   if (!g.running) {
     if (g.waiting >= 0 && g.auto && g.towers.length) {
       g.clock += dt;
@@ -3979,6 +4219,7 @@ function tick(dt) {
     if (m.hp <= 0) {
       const silver = bounty(m.k);
       g.gold += silver;
+      checkRanks();
       g.waveSilver += silver;
       g.kills++;
       noteEnemy(m);
@@ -4019,6 +4260,12 @@ function tick(dt) {
       if (!g.hp) {
         g.running = false;
         g.dead = -1;
+        if (g.report)
+          Object.assign(g.report, {
+            fatal: g.report.leaks.at(-1),
+            balance: g.gold,
+            missed: missedRank(g.report),
+          });
         emit('over', m);
         return;
       }
@@ -4032,12 +4279,21 @@ function tick(dt) {
   if (!g.mobs.length && g.spawned === waves[currentTemplate() - 1][3]) {
     g.running = false;
     finishWave();
+    if (endless()) {
+      g.gold += endlessReward;
+      g.waveSilver += endlessReward;
+    }
     settleInterest();
     g.waiting = rule().wait - (g.w < 10 ? 0 : 2);
     if (endless()) {
       g.endlessWave++;
-      g.gold += 150;
-      g.waveSilver += 150;
+
+      if (g.endlessWave % 5 === 0 && g.endlessWave < 50) {
+        g.scrollPending = g.endlessWave;
+        g.lastBossText = g.report?.leaks.some((a) => a.k === 5)
+          ? '首领漏过'
+          : g.report?.bossRoad.map(([name, d]) => name + ' ' + Math.round(d * 100) + '%').join(' · ') || '';
+      }
       if (g.endlessWave === endlessLimit) {
         g.dead = 1;
         emit('over');
@@ -4055,7 +4311,7 @@ function tick(dt) {
 }
 ;
 // simulation/save
-const schemaVersion = 4;
+const schemaVersion = 5;
 function snapshot(state) {
   if (state.running || state.dead || state.mobs.length) return null;
   const { report, mobs, elapsed, events, frame, ...safe } = state;
@@ -4105,7 +4361,23 @@ function migrateSave(data, expectedMode) {
     a.historyMissing = true;
     a.schemaVersion = 4;
   }
+  if (a.schemaVersion === 4) {
+    const n = a.mode === 'endless' ? Math.max(0, Math.min(9, Math.floor(a.endlessWave / 5))) : 0;
+    a.scrollChoices = Array.from({ length: n }, (_, i) => (i % 2 ? 'mob' : 'flag'));
+    a.scrollPending = null;
+    a.schemaVersion = 5;
+  }
   if (a.schemaVersion !== schemaVersion) throw Error('存档版本不受支持');
+  const p = a.scrollPending,
+    n = a.mode === 'endless' ? Math.min(9, Math.floor(a.endlessWave / 5)) : 0;
+  if (
+    !Array.isArray(a.scrollChoices) ||
+    a.scrollChoices.some((s) => !Object.keys(scrollNames).includes(s)) ||
+    a.scrollChoices.length !== n - Number(p !== null) ||
+    (p !== null &&
+      (a.mode !== 'endless' || p !== a.endlessWave || p < 5 || p > 45 || p % 5 || a.pending || a.draft))
+  )
+    throw Error('秘卷记录损坏');
   const positive = (n) => Number.isFinite(n) && n >= 0;
   const integer = (n) => positive(n) && Number.isSafeInteger(n);
   const expected = drafts.filter((w) => w < a.w || (w === a.w && !a.draft)).length;
@@ -4211,10 +4483,10 @@ function migrateSave(data, expectedMode) {
       ? a.lastInterest !== null
       : !integer(a.closingGold) || (!oldPayout && interestFor(a.closingGold) !== a.lastInterest)) ||
     !integer(a.totalInterest) ||
-    a.totalInterest > interestCap * a.w ||
+    a.totalInterest > interestCap * (a.mode === 'endless' ? a.endlessWave : a.w) ||
     (a.lastInterest !== null &&
       (!integer(a.lastInterest) || a.lastInterest > interestCap || a.lastInterest > a.totalInterest)) ||
-    (a.mode === 'endless' && (a.totalInterest || a.lastInterest !== null))
+    (a.mode === 'endless' && a.endlessWave === 0 && a.lastInterest !== null)
   )
     throw Error('利息记录损坏');
   // Retire team links and temporary bonuses in older campaign, victory and endless saves.
@@ -8348,11 +8620,14 @@ function rankPanel(t) {
   const current = Math.floor(lv / 3) - 1;
   const milestone = lv >= 6 && lv < 8 ? 8 : (current + 2) * 3,
     bonus = teachingBonus(milestone);
-  const preview = bonus && milestone !== 8 ? '，低阶同门增伤 ' + bonus + '%' : '';
+  const preview =
+    bonus && milestone !== 8 ? (milestone === 9 ? '，掌门传功 35/25/10%' : '，无掌门时低阶同门 +20%') : '';
   const mentor = teaching(t);
-  const notes = [];
+  const notes = ['常击不含持续毒、追击和条件暴击'];
+  if (next && mentor !== teaching(next)) notes.push('传功 ' + mentor + '% → ' + teaching(next) + '%');
   if (mentor) notes.push('受同门传功 +' + mentor + '%');
-  if (lv >= 6) notes.push('低阶同门增伤 ' + teachingBonus(lv) + '%');
+  if (lv >= 6)
+    notes.push(lv === 9 ? (mentor ? '同门宗师' : '掌门 · 传功 35/25/10%') : '无掌门时低阶同门 +20%');
   return (
     '<div class="rankBar">' +
     Array.from({ length: topRank }, (_, i) => '<i class="' + (lv > i ? 'lit' : '') + '"></i>').join('') +
@@ -8389,7 +8664,7 @@ function rankPanel(t) {
         preview +
         '</div>'
       : '') +
-    '<div class="sub" id="sum"></div><div id="funds"></div>'
+    '<div class="sub" id="sum"></div><div id="funds"></div><small id="unityInfo"></small>'
   );
 }
 function inspect(t) {
@@ -8430,12 +8705,18 @@ function inspect(t) {
     btn.onclick = () => choosePath(t, 'respec');
     $('move').parentElement.append(btn);
   }
-  $('up').onclick = (event) => {
-    if (event.detail > 1 && t.lv === 6) return;
-    if (t.lv === 5) return choosePath(t);
-    if (upgrade(t)) inspect(t);
-    else msg(t.lv >= maxLevel() ? levelText(t) : '银两不足');
-  };
+  const expected = t.lv;
+  $('up').onclick = (e) => rankRequest(t, expected, e);
+  if (t.lv < 9) {
+    const b = document.createElement('button');
+    b.id = 'track';
+    b.textContent = watchId === t.id ? '取消关注' : '关注升阶';
+    b.onclick = () => {
+      watchTower(watchId === t.id ? null : t);
+      inspect(t);
+    };
+    $('up').parentNode.after(b);
+  }
   $('target').onclick = $('aimClose').onclick = () => showAim(t);
   for (const b of $('aimPanel').querySelectorAll('[data-aim]'))
     b.onclick = () => {
@@ -8526,13 +8807,14 @@ schools.forEach((s, k) => {
   el.onpointerleave = () => ($('tips').hidden = true);
 });
 function hud() {
+  watchHUD();
   let ix = waveIndex(),
     wave = endless() ? getWavePlan().wave : waves[ix];
   updateCampaign(ix);
   tacticalInfo(ix);
   set('hp', g.hp + ' / ' + rule().life);
   set('money', g.gold);
-  set('income', endless() ? '本波 +' + g.waveSilver : '预计利息 +' + interestFor(g.gold));
+  set('income', '预计利息 +' + interestFor(g.gold + (endless() ? endlessReward : 0)));
   $('wave').nextElementSibling.hidden = endless();
   set('wave', endless() ? endlessNumber() + ' / 50' : compact ? g.w + ' / ' + waves.length : g.w);
   set('kills', g.kills);
@@ -8582,6 +8864,7 @@ function hud() {
         (locked && cost ? ' · 升阶需 ' + cost + ' 银' : '') +
         (lack > 0 ? ' · 还差 ' + lack + ' 银' : '')
     );
+    set('unityInfo', unityText().replace('<br>', ''));
     $('up').disabled = locked || lack > 0;
   }
   let str = moving
@@ -8639,6 +8922,19 @@ function resume() {
   simLag = 0;
   hud();
 }
+
+function unityText() {
+  if (endless()) return '';
+  const n = unityCount();
+  return (
+    '<br>众志成城 · 三阶以上 ' +
+    n +
+    ' 人 · 仅直击 +' +
+    unity(n) +
+    '%' +
+    (n < 13 ? ' · 下档还需 ' + ((n < 11 ? 11 : 13) - n) + ' 人' : ' · 满档')
+  );
+}
 ;
 // ui/paths
 function strikeValue(t) {
@@ -8658,7 +8954,9 @@ function pathCards(t, kind) {
         (current ? 'disabled' : '') +
         '><b>' +
         stages[0].name +
-        '</b><strong>' +
+        '</b><span>' +
+        roleNote(stages[0].name) +
+        '</span><strong>' +
         strikeValue(u) +
         ' 伤 · ' +
         attackInterval(t.k, u).toFixed(2) +
@@ -8684,6 +8982,7 @@ function choosePath(t, kind = 'upgrade', commit) {
     cost = legacy ? 0 : price(t.k, change ? 0 : old);
   if (!legacy && (paused || g.gold < cost || (change ? !canRespec(t) : old !== 5 || maxLevel() < 6))) return;
   const back = () => {
+    rankLock = 0;
     resume();
     if (g.towers.includes(t)) inspect(t);
   };
@@ -8699,11 +8998,17 @@ function choosePath(t, kind = 'upgrade', commit) {
       attackInterval(t.k, t).toFixed(2) +
       ' 秒 · ' +
       (reach(t) + extraReach()).toFixed(1) +
-      ' 米<br>' +
+      ' 米<br>常击不含持续毒、追击和条件暴击<br>' +
       (legacy
         ? '旧档免费选支 · 全部选完后统一保存'
         : change
-          ? '本关间限一次 · 扣 ' + cost + ' 银，手续费不计入撤回'
+          ? '' +
+            (t.k === 5 && t.branch === 'B'
+              ? '对首领 1.35 → 2.05 倍，失去击杀返还间隔，杂兵双伤线 45% → 25%。'
+              : '') +
+            '本关间限一次 · 扣 ' +
+            cost +
+            ' 银，手续费不计入撤回'
           : '本次 ' +
             cost +
             ' 银 · 从当前升至九阶共 ' +
@@ -8727,7 +9032,7 @@ function choosePath(t, kind = 'upgrade', commit) {
   for (const btn of box.querySelectorAll('[data-path]'))
     btn.onclick = (event) => {
       if (event.detail > 1) return;
-      if (!btn.isConnected) return;
+      if (!btn.isConnected || !paused || (!legacy && modalKind !== 'branch')) return;
       const b = btn.dataset.path;
       if (legacy) return commit(b);
       if (t.lv !== old || !(change ? respec(t, b) : upgrade(t, b))) {
@@ -8735,6 +9040,7 @@ function choosePath(t, kind = 'upgrade', commit) {
         msg('条件已变化，未扣银两');
         return;
       }
+      trackRank(watched());
       storeGame();
       back();
       msg(pathName(t) + ' · ' + t.lv + ' 阶');
@@ -8760,6 +9066,17 @@ function migratePaths() {
       '弟子 ' + (i + 1) + ' / ' + list.length + '　坐标 ' + t.x.toFixed(1) + '，' + t.z.toFixed(1);
   }
   next(0);
+}
+
+function roleNote(n) {
+  return (
+    {
+      暴雨梨花: '连射暴击 · 持续直击',
+      夺命毒针: '叠毒穿甲 · 传毒',
+      独孤九剑: '持续锁定首领',
+      夺命连环剑: '斩杀杂兵 · 击杀返还间隔',
+    }[n] || ''
+  );
 }
 ;
 // ui/team
@@ -9077,6 +9394,14 @@ map.onpointerdown = (e) => {
   bounds();
 };
 window.onkeydown = (e) => {
+  if (
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey ||
+    e.target?.matches?.('input,textarea,select,[contenteditable]')
+  )
+    return;
   if (!paused && e.code === 'Escape' && (spell || moving || pick >= 0)) {
     clearChoice();
     hud();
@@ -9111,7 +9436,10 @@ window.onkeydown = (e) => {
   if (e.code === 'KeyQ') toggleSpell();
   if (e.code === 'KeyF') $('speed').click();
   if (e.code === 'KeyM') $('sound').click();
-  if (e.code === 'KeyU' && selection && !moving) $('up').click();
+  if (e.code === 'KeyU' || e.code === 'KeyR') {
+    const t = e.code === 'KeyU' ? selection : watched();
+    rankRequest(t, t?.lv, e);
+  }
   if (e.code === 'F3') {
     showFPS = !showFPS;
     e.preventDefault();
@@ -10081,8 +10409,24 @@ const bossTip = (name) =>
   })[name] || '闯关扣 6';
 function reportText(r) {
   if (!r) return '';
-  const a = r.leaks[0];
+  const a = r.leaks[0],
+    f = r.fatal,
+    u = r.missed;
   return (
+    (f
+      ? '致命 · ' +
+        f.name +
+        ' 余血 ' +
+        f.hp +
+        ' 盾 ' +
+        f.shield +
+        ' · 余银 ' +
+        r.balance +
+        '<br>' +
+        (u ? schools[u.k][0] + ' 在 ' + u.at.toFixed(2) + ' 秒已可升 ' + (u.lv + 1) + ' 阶<br>' : '')
+      : '') +
+    (r.bossRoad?.map(([name, p]) => name + ' 击杀于 ' + Math.round(100 * p) + '%').join(' · ') || '') +
+    (r.bossRoad?.length ? '<br>' : '') +
     (r.interest !== undefined
       ? '<span class="receipt">' + interestLine(r.balance, r.interest) + '</span><br>'
       : '') +
@@ -10147,6 +10491,7 @@ function rememberBattle() {
       (lastReport.interest !== undefined ? '　利息 +' + lastReport.interest : '');
     $('recap').innerHTML =
       reportText(lastReport) + (lastReport.leaks.length ? '<br>' + advice(lastReport) : '');
+    contribution($('recap'), lastReport);
   }
 }
 function showAim(t) {
@@ -10163,6 +10508,7 @@ function tacticalInfo(ix) {
     visible = !g.dead && !practice;
   $('eliteTip').hidden = !visible || !plan.elite;
   if (plan.elite) set('eliteTip', eliteTips[plan.elite]);
+  scout(plan, ix + 1, visible);
   const box = $('leaders');
   const html = visible
     ? plan.leaders
@@ -10178,7 +10524,13 @@ function tacticalInfo(ix) {
               ? '已离场'
               : Math.ceil(timeUntil(u)) + ' 秒';
           const hint =
-            m && final && m.phase === 1 ? '32% 将解控冲关' : m?.charged ? '已疾行' : bossTip(u.name);
+            m?.windup > 0
+              ? '读条结束再控'
+              : m && final && m.phase === 1
+                ? '32% 将解控冲关'
+                : m?.charged
+                  ? '已疾行'
+                  : bossTip(u.name);
           return (
             '<div class="leader"><b>' +
             u.name +
@@ -10225,6 +10577,260 @@ function drawInsight() {
   }
   ctx.stroke();
   ctx.restore();
+}
+
+let watchId = null,
+  notified = new Set(),
+  rankLock = 0;
+const watched = () => g.towers.find((t) => t.id === watchId);
+function watchTower(t) {
+  watchId = t && t.lv < 9 ? t.id : null;
+  if (watchId) trackRank(t);
+  watchHUD();
+}
+function rankRequest(t, expected, e) {
+  if (
+    !t ||
+    !g.towers.includes(t) ||
+    paused ||
+    practice ||
+    g.pending ||
+    g.scrollPending ||
+    g.draft ||
+    g.dead ||
+    spell ||
+    moving ||
+    pick >= 0 ||
+    t.lv !== expected ||
+    e?.detail > 1 ||
+    performance.now() < rankLock
+  )
+    return;
+  if (t.lv >= maxLevel() || !Number.isFinite(g.gold) || g.gold < price(t.k, t.lv))
+    return msg(t.lv >= maxLevel() ? levelText(t) : '银两不足');
+  rankLock = performance.now() + 200;
+  if (t.lv === 5) return choosePath(t);
+  if (upgrade(t)) {
+    if (selection === t) inspect(t);
+    trackRank(watched());
+    storeGame();
+    watchHUD();
+  }
+}
+function watchHUD() {
+  const t = watched(),
+    bar = $('watch');
+  bar.hidden = !t || t.lv >= 9 || g.dead !== 0 || practice;
+  if (!t || t.lv >= 9) {
+    watchId = null;
+    return;
+  }
+  const lv = t.lv,
+    c = price(t.k, lv),
+    locked = lv >= maxLevel(),
+    ready = !locked && g.gold >= c,
+    key = [progressId() + Number(!g.running && !endless()), t.id, lv].join('/');
+  set('who', schools[t.k][0] + ' ' + lv + '→' + (lv + 1));
+  set(
+    'raise',
+    locked
+      ? '锁 · ' + levelText(t)
+      : !ready
+        ? '◇ 还差 ' + (c - g.gold) + ' 银'
+        : lv === 5
+          ? '◆ 选择武学'
+          : '↑ 升阶 ' + c + ' 银'
+  );
+  $('raise').disabled = !ready;
+  bar.classList.toggle('ready', ready);
+  if (ready && !notified.has(key)) {
+    notified.add(key);
+    bar.animate([{ background: '#bb802b' }, { background: '#223436' }], 1600);
+  }
+  $('raise').onclick = (e) => {
+    if (watched() === t) rankRequest(t, lv, e);
+  };
+  $('who').onclick = () => {
+    if (watched() === t) inspect(t);
+  };
+}
+$('unwatch').onclick = () => {
+  watchTower(null);
+  if (selection) inspect(selection);
+};
+$('more').onclick = (e) => e.target.parentNode.classList.toggle('expanded');
+function retryRank() {
+  const a = g.report.missed;
+  return a && checkpoint && JSON.parse(checkpoint).towers.some((t) => t.id === a.id)
+    ? [
+        [
+          '重试并关注' + schools[a.k][0],
+          () => {
+            watchId = a.id;
+            restore();
+          },
+        ],
+      ]
+    : [];
+}
+function scout(plan, w, visible) {
+  const box = $('scout');
+  if (
+    visible &&
+    !g.running &&
+    !endless() &&
+    g.w >= 10 &&
+    !g.guided &&
+    !g.draft &&
+    g.towers.length >= 8 &&
+    g.towers.every((t) => t.lv < 6)
+  ) {
+    const list = g.towers
+      .map((t) => ({ t, c: costs.slice(t.lv, 6).reduce((n, _, i) => n + price(t.k, t.lv + i), 0) }))
+      .sort((a, b) => a.c - b.c || a.t.id - b.t.id)
+      .slice(0, 2);
+    box.hidden = false;
+    const guidance =
+      '先选一位主力升六阶，解锁分支后再补人。<br>' +
+      list
+        .map(
+          ({ t, c }) =>
+            '<button data-id="' +
+            t.id +
+            '">' +
+            schools[t.k][0] +
+            ' 缺 ' +
+            Math.max(0, c - g.gold) +
+            ' 银</button>'
+        )
+        .join('');
+    if (box.innerHTML !== guidance) box.innerHTML = guidance;
+    box.onclick = (e) => {
+      const t = g.towers.find((t) => t.id === +e.target.dataset.id);
+      if (t) {
+        watchTower(t);
+        g.guided = true;
+        inspect(t);
+      }
+    };
+    return;
+  }
+  box.hidden = !visible || g.running || !plan.leaders.length;
+  if (box.hidden) return;
+  let tip = {
+    5: '首领路程长，弯道布华山增加覆盖',
+    10: '双首领相隔 ' + Math.round(plan.leaders[1]?.at - plan.leaders[0].at) + ' 秒，留第二轮控制',
+    15: '铁判半血重盾 · ' + (g.towers.some((t) => t.k === 4) ? '关注主力升阶' : '补丐帮破盾'),
+    20: '风使疾行，雷使起盾 · 留千斤坠',
+    25: '药尊半血群疗 · ' + (g.towers.some((t) => t.aim === 4) ? '集中火力' : '可选辅助优先'),
+    30: '双护法 · 盟主起盾后将解控，留控',
+  }[w];
+  let action;
+  if (w === 30) {
+    const h = g.towers
+      .filter((t) => t.k === 5 && t.branch === 'B')
+      .sort((a, b) => b.lv - a.lv || a.id - b.id)[0];
+    if (h && !g.towers.some((t) => t.k === 5 && t.branch === 'A')) {
+      tip = '决战三首领 · 华山可改独孤九剑 ' + price(5) + ' 银';
+      if (!canRespec(h)) tip += ' · 已重修';
+      else if (g.gold < price(5)) tip += ' · 银两不足';
+      else {
+        tip += '<button>查看重修</button>';
+        action = () => choosePath(h, 'respec');
+      }
+    }
+  }
+  if (w === 30 && !action) {
+    const t = g.towers.find((t) => t.k === 3 && t.aim !== 3);
+    if (t) {
+      tip += ' <button>唐门可优先盯首领</button>';
+      action = () => {
+        inspect(t);
+        showAim(t);
+      };
+    }
+  }
+  if (box.innerHTML !== tip) box.innerHTML = tip;
+  box.onclick = (e) => {
+    if (e.target.closest('button')) action?.();
+  };
+}
+
+function contribution(box, r) {
+  const area = document.createElement('div');
+  box.append(area);
+  let sort = 'total',
+    all = false;
+  function redraw() {
+    const rows = Object.values(r.people),
+      boss = rows.some((a) => a.boss);
+    const labels = {
+      total: '输出',
+      ...(boss ? { boss: '首领' } : {}),
+      trash: '杂兵',
+      shield: '破盾',
+      control: '控制',
+    };
+    function line(a) {
+      return (
+        '<button data-unit="' +
+        a.id +
+        '" ' +
+        (g.dead || !g.towers.some((t) => t.id === a.id) ? 'disabled' : '') +
+        '>' +
+        (a.id ? schools[a.k][0] + ' #' + a.id : '主动绝学') +
+        ' · ' +
+        Math.round(a.total) +
+        '<br>血 ' +
+        Math.round(a.hp) +
+        ' 盾 ' +
+        Math.round(a.shield) +
+        (boss ? ' 首领 ' + Math.round(a.boss) : '') +
+        ' 杂兵 ' +
+        Math.round(a.trash) +
+        '<br>毒 ' +
+        Math.round(a.poison) +
+        ' 阵 ' +
+        Math.round(a.field) +
+        ' 控 ' +
+        a.control.toFixed(2) +
+        's</button>'
+      );
+    }
+    area.className = 'ranks4';
+    area.innerHTML =
+      Object.entries(labels)
+        .map(([k, n]) => '<button data-sort="' + k + '">' + (k === sort ? '↓' : '') + n + '</button>')
+        .join('') +
+      rows
+        .filter((a) => a.id)
+        .sort((a, b) => b[sort] - a[sort] || a.id - b.id)
+        .slice(0, all ? Infinity : 3)
+        .map(line)
+        .join('') +
+      rows
+        .filter((a) => !a.id)
+        .map(line)
+        .join('') +
+      '<button data-sort="all">' +
+      (all ? '前三' : '展开全员') +
+      '</button>';
+  }
+  area.onclick = (e) => {
+    const b = e.target.closest('button')?.dataset;
+    if (!b) return;
+    if (b.unit) return inspect(g.towers.find((t) => t.id === +b.unit));
+    if (b.sort === 'all') all = !all;
+    else sort = b.sort;
+    redraw();
+  };
+  redraw();
+}
+function appendResults() {
+  const details = document.createElement('details');
+  details.innerHTML = '<summary>查看弟子贡献</summary>';
+  $('dialog').append(details);
+  contribution(details, g.report);
 }
 ;
 // ui/campaign
@@ -10285,7 +10891,7 @@ function boonList() {
 }
 function pause() {
   if (practice) return;
-  if (g.dead || g.draft) return;
+  if (g.dead || g.draft || g.scrollPending) return;
   if (paused) {
     if (modalKind === 'pause' || modalKind === 'journey') resume();
     return;
@@ -10298,7 +10904,7 @@ function showPause() {
   if (!g.running && g.w > 0) storeGame();
   const help = compact
     ? '选门派，再点草地布阵。点弟子升阶、迁移或撤回。<br>单指平移，双指缩放，点取景框回全景。'
-    : '数字 1–6 选门派，点击布阵，右键取消。U 升阶，Q / W 施放所选绝学。<br>滚轮缩放，右键拖动，' +
+    : '数字 1–6 选门派，点击布阵，右键取消。U 升阶，R 升关注弟子，Q / W 施放所选绝学。<br>滚轮缩放，右键拖动，' +
       (flat ? '' : '中键旋转，') +
       'Home 全景，空格迎战，F 倍速。';
   modal(
@@ -10306,7 +10912,9 @@ function showPause() {
     help +
       '<br>点弟子可选六种目标。所有敌人从主道出发。<br>关末点「战报」查看漏敌，按需调整索敌或迁移弟子。<br>击杀即时得银，漏敌无赏，' +
       (endless()
-        ? '守住每波另得 150 银。'
+        ? '小怪每只 ' +
+          endlessBounty(endlessNumber()) +
+          ' 银，首领 75 银。守波 +150 银后结息 5%，每波最多 100 银。'
         : '关后结余的 ' +
           interestPercent +
           '% 计息，向下取整，最多 ' +
@@ -10314,11 +10922,13 @@ function showPause() {
           ' 银。<br>本局累计利息 ' +
           g.totalInterest +
           ' 银。') +
-      '<br>六阶、九阶弟子让低阶同门增伤 20%、35%，只取最高。<br>普通敌人扣 1 耐久，首领扣 6，最终盟主闯关即败。<br>' +
+      '<br>最早入阵的九阶为掌门，传功一至五阶 35%、六至八阶 25%、其他宗师 10%。无掌门时六阶以上传低阶 20%。<br>普通敌人扣 1 耐久，首领扣 6，最终盟主闯关即败。<br>' +
       (persistent && !protectSave
         ? '每关开战前自动保存，重新打开可恢复布阵。'
         : '本次仅在内存中续关，关闭页面会丢失进度。') +
-      boonList(),
+      boonList() +
+      unityText() +
+      scrollSummary(),
     [
       ['继续守关', resume, 'cta'],
       ['关卡图谱', journey],
@@ -10367,12 +10977,9 @@ function announceIncome() {
   const toast = $('toast');
   toast.classList.add('receipt');
   toast.innerHTML =
-    '第 ' +
-    g.w +
-    ' 关守住了　·　击杀 +' +
-    g.waveSilver +
-    ' 银' +
-    (g.w === 5 ? '　解锁五、六阶' : '') +
+    (endless()
+      ? endlessIncome()
+      : '第 ' + g.w + ' 关守住了　·　击杀 +' + g.waveSilver + ' 银' + (g.w === 5 ? '　解锁五、六阶' : '')) +
     '<br>' +
     interestLine(g.closingGold, g.lastInterest);
   toastTime = 4;
@@ -10506,7 +11113,7 @@ function journey() {
   const book = document.createElement('details');
   book.className = 'manualBook';
   book.innerHTML =
-    '<summary>六派武学 · 十二支与三十六心法</summary>' +
+    '<summary>六派武学 · 十二支与三十六心法</summary>常击不含持续毒、追击和条件暴击。掌门传功 35/25/10%（一至五阶/六至八阶/其他宗师）' +
     pathsBySchool
       .map((pair, k) =>
         Object.values(pair)
@@ -10516,6 +11123,8 @@ function journey() {
               schools[k][0] +
               ' · ' +
               list[0].name +
+              ' ' +
+              roleNote(list[0].name) +
               '</strong><br>' +
               list.map((v, i) => [6, 8, 9][i] + ' 阶　' + v.note).join('<br>') +
               '</p>'
@@ -10541,13 +11150,17 @@ function campaignEvent(event, u, v) {
       storeGame();
       break;
     case 'clear':
+      if (endless()) recordProgress();
       rememberBattle();
       storeGame();
       if (spell || moving) clearChoice();
       if (selection) inspect(selection);
       if (endless()) {
-        recordProgress();
-        msg('守住无尽 ' + g.endlessWave + ' 波 · 含守关奖共 ' + g.waveSilver + ' 银');
+        if (g.scrollPending) {
+          scrollDialog();
+          break;
+        }
+        announceIncome();
         break;
       }
       if (!g.draft) announceIncome();
@@ -10556,6 +11169,8 @@ function campaignEvent(event, u, v) {
       sound('handleCoins1', 0.4);
       break;
     case 'wave':
+      if (!endless() && g.w > 10 && g.towers.length >= 8) g.guided = true;
+      trackRank(watched());
       $('debrief').open = false;
       sound('impactBell_heavy_000', 0.43);
       $('toast').hidden = true;
@@ -10598,6 +11213,7 @@ function campaignEvent(event, u, v) {
       rememberBattle();
       if (endless()) {
         endlessResult();
+        appendResults();
         break;
       }
       let saved = true;
@@ -10613,47 +11229,62 @@ function campaignEvent(event, u, v) {
       let summary = win
         ? '黑旗已退，云渡关守住了。'
         : (u?.name || types[u?.k]) + '闯关　·　' + waves[g.w - 1][1];
+      const showResults = () => {
+        modal(
+          win ? '三十关大捷' : '关门失守',
+          summary +
+            (win ? resultSeals(saved) : '') +
+            (win ? '' : '<br><b class="decision">换阵建议</b>　' + advice(g.report)) +
+            '<br>' +
+            reportText(g.report) +
+            '<br>' +
+            rule().label +
+            ' · 第 ' +
+            g.w +
+            ' 关　·　歼敌 ' +
+            g.kills +
+            '　·　耐久 ' +
+            g.hp +
+            '　·　用时 ' +
+            fmt(g.clock) +
+            (champion
+              ? '<br>本局主力　' +
+                schools[champion.k][0] +
+                ' · ' +
+                pathName(champion) +
+                '　累计有效输出 ' +
+                Math.floor(champion.total)
+              : '') +
+            boonList() +
+            '<br>累计利息 ' +
+            g.totalInterest +
+            ' 银　·　余银 ' +
+            g.gold,
+          win
+            ? [
+                ['再来一局', restart, 'cta'],
+                ['主菜单', () => switchMenu('campaign')],
+              ]
+            : [
+                ['重试第 ' + g.w + ' 关', restore, 'cta'],
+                ...retryRank(),
+                ['从头开始', restart],
+                ['主菜单', () => switchMenu('campaign')],
+              ]
+        );
+        appendResults();
+      };
+      if (!win || g.mode !== 'campaign') return showResults();
       modal(
-        win ? '三十关大捷' : '关门失守',
-        summary +
-          (win ? resultSeals(saved) : '') +
-          (win ? '' : '<br><b class="decision">换阵建议</b>　' + advice(g.report)) +
-          '<br>' +
-          reportText(g.report) +
-          '<br>' +
-          rule().label +
-          ' · 第 ' +
-          g.w +
-          ' 关　·　歼敌 ' +
-          g.kills +
-          '　·　耐久 ' +
-          g.hp +
-          '　·　用时 ' +
-          fmt(g.clock) +
-          (champion
-            ? '<br>本局主力　' +
-              schools[champion.k][0] +
-              ' · ' +
-              pathName(champion) +
-              '　累计有效输出 ' +
-              Math.floor(champion.total)
-            : '') +
-          boonList() +
-          '<br>累计利息 ' +
-          g.totalInterest +
-          ' 银　·　余银 ' +
-          g.gold,
-        win
-          ? [
-              ['再来一局', restart, 'cta'],
-              ...(g.mode === 'campaign' ? [['继续无尽', newEndless]] : []),
-              ['主菜单', () => switchMenu('campaign')],
-            ]
-          : [
-              ['重试第 ' + g.w + ' 关', restore, 'cta'],
-              ['从头开始', restart],
-              ['主菜单', () => switchMenu('campaign')],
-            ]
+        '是否继续闯关？',
+        '第 30 波已守住 · 三十关大捷<br>带着本局 ' +
+          g.towers.length +
+          ' 名弟子、心法和绝学，挑战无尽守关 50 波。<br>初始耐久 10 · 银两 500 · 绝学冷却重置<br>' +
+          (saved ? '胜阵已保存，稍后也可从主菜单继续。' : '胜阵可在本页使用，请勿刷新。'),
+        [
+          ['继续闯关', newEndless, 'cta'],
+          ['结束本局，查看战报', showResults],
+        ]
       );
     }
   }
@@ -10662,6 +11293,7 @@ function campaignEvent(event, u, v) {
 // ui/progress
 const memory = new Map();
 function modeTabs() {
+  if (activeMode === 'campaign' && !hasEndlessEntry()) return;
   const nav = document.createElement('div');
   nav.className = 'modeTabs';
   for (const [id, name] of Object.entries({
@@ -10715,6 +11347,9 @@ function discard() {
 function resetBoard(state) {
   arts.length = 0;
   g = state;
+  watchId = null;
+  rankLock = 0;
+  notified.clear();
   featured = null;
   showUntil = 0;
   rememberBattle();
@@ -10732,7 +11367,8 @@ function resetBoard(state) {
   lastStage = -1;
   resume();
   $('toast').hidden = true;
-  if (g.draft) draft();
+  if (g.scrollPending) scrollDialog();
+  else if (g.draft) draft();
   else if (g.pending) migratePaths();
 }
 function restart() {
@@ -10745,9 +11381,13 @@ function restart() {
 function restore() {
   if (!checkpoint) return;
   const state = migrateSave(checkpoint, activeMode);
+  const migrated = JSON.parse(checkpoint).schemaVersion === 4 && state.scrollChoices.length;
+  const id = g.dead < 0 ? watchId : null;
   resetBoard(state);
+  watchTower(g.towers.find((t) => t.id === id));
   if (!state.pending) storeGame();
-  if (!state.draft && !state.pending)
+  if (migrated) msg('旧无尽进度已补齐 ' + migrated + ' 卷，原银两不变。');
+  else if (!state.draft && !state.pending && !state.scrollPending)
     msg(state.retrain ? '旧阵已恢复 · 开战前可免费迁移、全额撤回' : '已恢复布阵，准备好后手动迎战');
 }
 function offerContinue() {
@@ -10914,12 +11554,37 @@ function newEndless() {
     msg('无尽 1 / 50 · 绝学已就绪');
   };
   if (stored(slots.endless) !== null) {
+    try {
+      migrateSave(stored(slots.endless), 'endless');
+    } catch {
+      activeMode = 'endless';
+      saveKey = slots.endless;
+      protectSave = true;
+      resetBoard(state);
+      storeGame();
+      msg('异常记录已保留，本次仅临时试玩');
+      return;
+    }
     modalKind = 'replace';
     modal('重新挑战无尽？', '确认后覆盖现有无尽关前记录。常规战役存档不受影响。', [
       ['保留进度', () => switchMenu('endless')],
       ['确认覆盖', beginRun, 'cta'],
     ]);
   } else beginRun();
+}
+function hasEndlessEntry() {
+  return [
+    [slots.endless, 'endless'],
+    [victoryKey, 'victory'],
+  ].some(([key, mode]) => {
+    const raw = stored(key);
+    if (!raw) return false;
+    try {
+      return !!migrateSave(raw, mode);
+    } catch {
+      return false;
+    }
+  });
 }
 function endlessMenu() {
   modalKind = 'endlessMenu';
@@ -10941,17 +11606,26 @@ function endlessMenu() {
       warning += '胜利记录不可用，已保留。<br>';
     }
   if (!recordsOK) warning += '本机纪录不可用，保留原文件。<br>';
+  if (!a && !v) {
+    switchMenu('campaign');
+    if (warning)
+      $('dialog')
+        .querySelector('p')
+        .insertAdjacentHTML('beforeend', '<br>' + warning);
+    return;
+  }
   checkpoint = a ? data : null;
   const rows = records.modes
-    .map(
-      ({ best, badges }, i) =>
-        '<div><strong>' +
-        difficulties[i].label +
-        '</strong>　' +
-        (best ? '守住 ' + best.wave + ' 波 · ' + best.hp + ' 耐久 · ' + fmt(best.time) : '暂无纪录') +
-        '<br><small>' +
-        (badges.join(' · ') || '尚无印记') +
-        '</small></div>'
+    .map(({ best, badges }, i) =>
+      !best && !badges.length
+        ? ''
+        : '<div><strong>' +
+          difficulties[i].label +
+          '</strong>　' +
+          (best ? '守住 ' + best.wave + ' 波 · ' + best.hp + ' 耐久 · ' + fmt(best.time) : '暂无纪录') +
+          '<br><small>' +
+          (badges.join(' · ') || '尚无印记') +
+          '</small></div>'
     )
     .join('');
   modal(
@@ -10960,7 +11634,7 @@ function endlessMenu() {
       (v
         ? difficulties[v.difficulty].label + ' · 胜阵 ' + v.towers.length + ' 人 · 10 耐久 · 500 银'
         : '常规战役通关后，用最近的胜阵开始。') +
-      '<br>每五波迎战首领，每波守住 +150 银。<br>击杀小兵 +5 银，首领 +50 银。<br><span class="recordList">' +
+      '<br>每五波迎战首领，前九次可选秘卷。守波奖 150 银到账后，结余计息 5%，封顶 100 银。<br>小怪 8～12 银，每十波提高 1 银，首领 75 银。<br><span class="recordList">' +
       rows +
       '</span>',
     [
@@ -10984,7 +11658,11 @@ function endlessAtlas() {
         p.units.length +
         ' 人</strong><br>' +
         p.wave[1] +
-        '<br>基础生命 ' +
+        '<br>小怪赏金 ' +
+        endlessBounty(n) +
+        ' 银 · 小怪生命 +' +
+        Math.round((endlessPressure(n) - 1) * 100) +
+        '%<br>基础生命 ' +
         Math.round(p.base) +
         ' · 速度 ×' +
         p.speed.toFixed(2) +
@@ -10996,7 +11674,7 @@ function endlessAtlas() {
         '</div>'
     );
   }
-  modal('无尽图谱', '当前波及后续五波，守完第 50 波结束。', [['返回战场', resume, 'cta']]);
+  modal('无尽图谱', '当前波及后续五波，守完第 50 波结束。' + scrollSummary(), [['返回战场', resume, 'cta']]);
   $('dialog')
     .querySelector('p')
     .insertAdjacentHTML('afterend', '<div class="recordList">' + lines.join('') + '</div>');
@@ -11018,7 +11696,9 @@ function endlessResult() {
       ' · 耐久 ' +
       g.hp +
       '<br>' +
+      (g.dead > 0 ? endlessIncome() + '<br>' : '') +
       reportText(g.report) +
+      scrollSummary() +
       '<br>最高纪录 ' +
       (best ? best.wave + ' 波' : '暂无') +
       (!persistent || !recordsOK ? '<br>仅本页记录' : ''),
@@ -11026,6 +11706,86 @@ function endlessResult() {
       ['从胜阵再开', newEndless, 'cta'],
       ['返回菜单', () => switchMenu('campaign')],
     ]
+  );
+}
+
+function endlessIncome() {
+  return (
+    '无尽 ' +
+    g.endlessWave +
+    ' 波 · 击杀 +' +
+    (g.waveSilver - endlessReward) +
+    ' 银 · 守波 +' +
+    endlessReward +
+    ' 银'
+  );
+}
+function scrollSummary() {
+  if (!endless()) return '';
+  return (
+    '<br>' +
+    Object.entries(scrollNames)
+      .map(([id, n]) => n + ' ' + scrollLevel(id) + ' 层')
+      .join(' · ') +
+    '<br>累计利息 ' +
+    g.totalInterest +
+    ' 银 · 秘卷收入 ' +
+    scrollLevel('send') * 300 +
+    ' 银 · 冷却恢复速度 +' +
+    scrollLevel('send') * 6 +
+    '%<br>' +
+    g.scrollChoices.map((id) => scrollNames[id]).join(' → ')
+  );
+}
+function scrollDialog() {
+  const wave = g.scrollPending;
+  if (!wave) return;
+  const future = Array.from({ length: 5 }, (_, i) => getWavePlan(wave + i + 1));
+  modalKind = 'scroll';
+  modal(
+    '守关秘卷 · 已守住第 ' + wave + '&nbsp;波',
+    endlessIncome() +
+      waveReceipt() +
+      '首领战绩 · ' +
+      String(g.lastBossText || '暂无').replace(/[<>&]/g, '') +
+      '<br>' +
+      future.map((p) => p.wave[0]).join(' · ') +
+      '<br>第 ' +
+      (wave + 5) +
+      ' 波迎战 ' +
+      future
+        .at(-1)
+        .leaders.map((u) => u.name)
+        .join('、'),
+    Object.entries(scrollNames).map(([id, name], i) => {
+      const n = scrollLevel(id),
+        step = i === 2 ? 6 : 12;
+      return [
+        '<b>' +
+          ['⚔', '✦', '令'][i] +
+          ' ' +
+          name +
+          ' · ' +
+          n +
+          ' → ' +
+          (n + 1) +
+          ' 层</b><br>' +
+          ['弟子对首领增伤', '弟子对杂兵和精英增伤', '立即 +300 银 · 绝学冷却恢复速度'][i] +
+          ' +' +
+          n * step +
+          '% → +' +
+          (n + 1) * step +
+          '%<br>' +
+          ['拦截护法与盟主', '清理密集敌群', '扩军和频繁施法'][i],
+        () => {
+          if (modalKind !== 'scroll' || !chooseScroll(id, wave)) return;
+          storeGame();
+          resume();
+          msg(name + ' · ' + (n + 1) + ' 层' + (i === 2 ? ' · +300 银' : ''));
+        },
+        'scrollCard',
+      ];
+    })
   );
 }
 ;
@@ -11147,7 +11907,11 @@ function openDojo(k, lv = practice?.lv || 3, branch = practice?.branch || 'A') {
   const badge = document.createElement('small');
   badge.textContent = '　' + lv + ' 阶 · ' + regalia[k][lv - 1];
   $('moveName').appendChild(badge);
-  set('moveInfo', lv >= 6 ? pathStats(t).note : lv >= 3 ? s[8] + '　' + s[9] : s[7]);
+  set(
+    'moveInfo',
+    (lv >= 6 ? pathStats(t).note : lv >= 3 ? s[8] + '　' + s[9] : s[7]) +
+      (practice && g.towers.some((a) => a.lv === 9) ? ' · 掌门传功 35/25/10%' : '')
+  );
   $('styles').hidden = lv < 6;
   $('styles').innerHTML =
     lv < 6
@@ -11219,7 +11983,12 @@ function dojoFrame(dt) {
               : m.stun > 0
                 ? '震慑'
                 : '';
-      set('moveInfo', pathStats(tower).note + (status ? '　·　' + status : ''));
+      set(
+        'moveInfo',
+        pathStats(tower).note +
+          (status ? '　·　' + status : '') +
+          (practice && g.towers.some((a) => a.lv === 9) ? ' · 掌门传功 35/25/10%' : '')
+      );
     }
     for (const u of g.mobs)
       if (u.hp <= 0) {
@@ -11650,7 +12419,7 @@ function render(now) {
   if (!paused) {
     clock += dt;
     simLag += dt * g.speed;
-    while (simLag >= 1 / 60 && !g.dead && !g.draft) {
+    while (simLag >= 1 / 60 && !g.dead && !g.draft && !g.scrollPending) {
       tick(1 / 60);
       simLag -= 1 / 60;
     }

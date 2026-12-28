@@ -3,6 +3,9 @@ function beginReport() {
   g.report = {
     wave: endless() ? endlessNumber() : g.w,
     styles: {},
+    people: {},
+    opportunities: {},
+    bossRoad: [],
     leaks: [],
     loss: 0,
     damage: 0,
@@ -39,7 +42,10 @@ function noteEnemy(m, leak = false) {
   } else {
     group.kills++;
     r.kills++;
-    if (m.k === 5) r.bossKills++;
+    if (m.k === 5) {
+      r.bossKills++;
+      r.bossRoad.push([m.name, m.d / lengthRoad]);
+    }
   }
 }
 function stunEnemy(m, duration, t) {
@@ -47,4 +53,50 @@ function stunEnemy(m, duration, t) {
     m.stun = duration;
     m.stunBy = t?.id;
   }
+}
+
+function trackRank(t) {
+  if (!g.running || !g.report || !t || t.lv >= 9) return;
+  g.report.opportunities[t.id + '-' + t.lv] ??= { id: t.id, k: t.k, lv: t.lv };
+  checkRanks();
+}
+function checkRanks() {
+  if (!g.running || !g.report) return;
+  for (const a of Object.values(g.report.opportunities)) {
+    if (
+      a.at == null &&
+      a.lv < maxLevel() &&
+      g.gold >= price(a.k, a.lv) &&
+      g.towers.some((t) => t.id === a.id && t.lv === a.lv)
+    )
+      a.at = g.elapsed;
+  }
+}
+function missedRank(r) {
+  return Object.values(r.opportunities)
+    .filter((a) => a.at != null && g.towers.some((t) => t.id === a.id && t.lv === a.lv))
+    .sort((a, b) => b.lv - a.lv || a.at - b.at)[0];
+}
+
+function credit(m, h, hp, shield, control = 0) {
+  if (!g.report) return;
+  const row = (g.report.people[h.id] ??= {
+    id: h.id,
+    k: h.t?.k,
+    hp: 0,
+    shield: 0,
+    total: 0,
+    boss: 0,
+    trash: 0,
+    poison: 0,
+    field: 0,
+    control: 0,
+  });
+  row.hp += hp;
+  row.shield += shield;
+  row.control += control;
+  const value = hp + shield;
+  row.total += value;
+  row[m.k === 5 ? 'boss' : 'trash'] += value;
+  if (['field', 'poison'].includes(h.kind)) row[h.kind] += value;
 }

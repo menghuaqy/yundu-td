@@ -115,7 +115,11 @@ function openDojo(k, lv = practice?.lv || 3, branch = practice?.branch || 'A') {
   const badge = document.createElement('small');
   badge.textContent = '　' + lv + ' 阶 · ' + regalia[k][lv - 1];
   $('moveName').appendChild(badge);
-  set('moveInfo', lv >= 6 ? pathStats(t).note : lv >= 3 ? s[8] + '　' + s[9] : s[7]);
+  set(
+    'moveInfo',
+    (lv >= 6 ? pathStats(t).note : lv >= 3 ? s[8] + '　' + s[9] : s[7]) +
+      (practice && g.towers.some((a) => a.lv === 9) ? ' · 掌门传功 35/25/10%' : '')
+  );
   $('styles').hidden = lv < 6;
   $('styles').innerHTML =
     lv < 6
@@ -187,7 +191,12 @@ function dojoFrame(dt) {
               : m.stun > 0
                 ? '震慑'
                 : '';
-      set('moveInfo', pathStats(tower).note + (status ? '　·　' + status : ''));
+      set(
+        'moveInfo',
+        pathStats(tower).note +
+          (status ? '　·　' + status : '') +
+          (practice && g.towers.some((a) => a.lv === 9) ? ' · 掌门传功 35/25/10%' : '')
+      );
     }
     for (const u of g.mobs)
       if (u.hp <= 0) {

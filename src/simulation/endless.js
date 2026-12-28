@@ -1,4 +1,10 @@
 const endlessLimit = 50;
+const endlessReward = 150;
+const endlessTier = (n) => Math.floor((n - 1) / 10);
+const endlessBounty = (n) => 8 + endlessTier(n);
+function endlessPressure(n) {
+  return n % 5 === 0 ? 1.1 : 1.25 + 0.02 * endlessTier(n);
+}
 const endlessRules = difficulties.map((x) => ({ ...x, life: 10 }));
 const endless = () => g.mode === 'endless';
 const endlessNumber = () => Math.min(endlessLimit, g.endlessWave + 1);
@@ -9,7 +15,7 @@ function getWaveSpec(n) {
   const x = n - 1;
   const template = templateFor(n),
     wave = waves[template - 1].slice();
-  wave[2] = 5975 * (1 + 0.065 * x + 0.002 * x * x);
+  wave[2] = 5975 * (1 + 0.055 * x + 0.0012 * x * x);
   wave[4] *= Math.max(0.75, 1 - 0.005 * x);
   return { template, wave, speed: Math.min(1.2, 1 + 0.004 * x) };
 }
@@ -89,4 +95,33 @@ function bestRun(previous, state) {
   )
     return next;
   return previous;
+}
+
+const scrollNames = { flag: '斩旗', mob: '荡阵', send: '调兵' };
+function scrollLevel(id) {
+  return g.scrollChoices.filter((s) => s === id).length;
+}
+function scrollFactor(m) {
+  return 1 + 0.12 * scrollLevel(m.k === 5 ? 'flag' : 'mob');
+}
+function chooseScroll(id, n) {
+  if (
+    !endless() ||
+    g.running ||
+    g.dead ||
+    !n ||
+    g.scrollPending !== n ||
+    n !== g.endlessWave ||
+    n % 5 ||
+    n > 45 ||
+    g.scrollChoices.length !== n / 5 - 1 ||
+    !Object.keys(scrollNames).includes(id)
+  )
+    return false;
+  g.scrollChoices.push(id);
+  if (id === 'send') g.gold += 300;
+  g.scrollPending = null;
+  // Reloaded checkpoints intentionally clear their countdown. Resume it after the choice.
+  if (g.waiting < 0 && g.auto) g.waiting = rule().wait - 2;
+  return true;
 }

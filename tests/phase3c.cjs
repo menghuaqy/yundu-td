@@ -15,7 +15,7 @@ function suite() {
   assert(extendedPlans.size <= 18);
   for (const schemaVersion of [1, 2, 3]) {
     const a = migrateSave(JSON.stringify({ ...fresh(), schemaVersion, cd: 13.25 }));
-    assert.equal(a.schemaVersion, 4);
+    assert.equal(a.schemaVersion, 5);
     assert(a.historyMissing);
     assert(!('cd' in a));
     assert.deepEqual(a.skills, ['star', 'anchor']);
@@ -106,25 +106,35 @@ function suite() {
   assert(!g.cooldowns.star);
   assert.equal(g.seed, 44);
   assert.equal(rule().life, 10);
-  assert.equal(bounty(0), 5);
-  assert.equal(bounty(5), 50);
+  assert.equal(bounty(0), 8);
+  assert.equal(bounty(5), 75);
+  assert.equal(endlessPressure(5), 1.1);
+  assert.equal(endlessPressure(41), 1.33);
+  let expected = 500;
   for (let n = 1; n <= 50; n++) {
     const raw = snapshot(g);
     assert(raw.length < 6000);
     g = migrateSave(raw, 'endless');
+    if (g.scrollPending) assert(chooseScroll('flag', g.endlessWave));
     assert.equal(endlessNumber(), n);
+    assert.equal(bounty(0), 8 + Math.floor((n - 1) / 10));
     assert(!g.draft);
     start();
     assert(g.running);
     assert.equal(snapshot(g), null);
     if (n === 1) {
       while (!g.mobs.some((m) => m.k === 0)) spawn();
-      assert(Math.abs(g.mobs.find((m) => m.k === 0).max - 12248.75) < 1e-7);
+      assert(Math.abs(g.mobs.find((m) => m.k === 0).max - 12248.75 * 1.25) < 1e-7);
       g.mobs = [];
     }
     g.spawned = getWavePlan().units.length;
     tick(1 / 60);
-    assert.equal(g.gold, 500 + 150 * n);
+    expected += 150;
+    const interest = Math.min(100, Math.floor(expected / 20));
+    expected += interest;
+    assert.equal(g.gold, expected);
+    assert.equal(g.lastInterest, interest);
+    assert.equal(g.totalInterest, expected - 500 - 150 * n);
     assert.equal(g.endlessWave, n);
     assert.equal(g.dead, n === 50 ? 1 : 0);
   }

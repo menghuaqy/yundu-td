@@ -71,6 +71,7 @@ function stopMovement(m, dt) {
   if (m.stun < 1e-7) m.stun = 0;
   if (g.report) {
     g.report.stun += dt;
+    credit(m, { id: m.stunBy || 0, t: g.towers.find((t) => t.id === m.stunBy) }, 0, 0, dt);
     if (m.stunBy) {
       const t = g.towers.find((a) => a.id === m.stunBy);
       if (t) g.participated |= 1 << t.k;
