@@ -97,6 +97,18 @@ require('./runner.cjs').run(async ({ send, preview, ev, click, shot, wait, noGL 
       await wait(220);
     };
     await ev('p4.setup()');
+    if (mobile) {
+      await tap('#close');
+      for (let k = 0; k < 6; k++) {
+        await tap('.card:nth-child(' + (k + 1) + ')');
+        assert(
+          await ev('document.querySelectorAll(".card .tag")[' + k + '].getBoundingClientRect().height>0')
+        );
+        assert.match(await ev('document.getElementById("hint").innerText'), /射程/);
+        if (k === 4) await shot(name + '-recruit');
+      }
+      await ev('p4.setup()');
+    }
     await wait(200);
     const dims = await ev(
       '["map","toolbar"].map(k=>document.getElementById(k).getBoundingClientRect().toJSON())'

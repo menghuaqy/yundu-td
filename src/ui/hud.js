@@ -26,7 +26,15 @@ let playing = false,
   lastPlayed = {},
   texts = [],
   kick = 0;
-const descriptions = ['群攻', '弹射', '减速', '连击', '破甲', '斩将'];
+const descriptions = ['群体眩晕', '飞剑连击', '群体减速', '速射暴击', '破甲破盾', '专攻首领'];
+const placementTips = [
+  '放在急弯，反复晕住成群敌人',
+  '放在长直道旁，连打密集敌人',
+  '放在主力前方，让敌人多挨几轮攻击',
+  '放在道路回弯处，持续射击单个目标',
+  '放在队伍前方，先破甲再集火',
+  '选能覆盖两段路的位置，追打首领',
+];
 function msg(s) {
   $('toast').classList.remove('receipt');
   $('toast').textContent = s;
@@ -234,6 +242,7 @@ let cards = [];
 schools.forEach((s, k) => {
   let el = document.createElement('button');
   el.className = 'card';
+  el.style.setProperty('--accent', s[6]);
   el.style.setProperty('--hue', s[6] + '46');
   el.innerHTML =
     '<canvas width="180" height="226"></canvas><kbd>' +
@@ -335,11 +344,22 @@ function hud() {
     str = moving
       ? '点选迁移位置'
       : pick >= 0
-        ? schools[pick][0] + ' · ' + descriptions[pick] + '　点草地布阵'
+        ? schools[pick][0] +
+          ' · ' +
+          schools[pick][1] +
+          '　射程 ' +
+          schools[pick][3] +
+          ' 米　' +
+          (g.gold < schools[pick][2] ? '还差 ' + (schools[pick][2] - g.gold) + ' 银' : '点草地布阵') +
+          '\n' +
+          schools[pick][7] +
+          '\n' +
+          placementTips[pick]
         : !g.w && !selection
           ? '先选门派，再点草地布阵　·　双指缩放'
           : '';
   }
+  $('hint').classList.toggle('recruiting', compact && pick >= 0 && !spell && !moving);
   if (spell) str = aimText() + (compact ? '' : '　·　右键取消');
   $('cancel').hidden = !compact || !(moving || spell || pick >= 0);
   $('hint').hidden = !str;
